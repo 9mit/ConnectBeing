@@ -995,17 +995,33 @@ export function useTheaterWebRTC({
           remoteMovieStreamIdRef.current = streamId;
         }
 
-        if (!remoteStreamRef.current) {
-          remoteStreamRef.current = new MediaStream();
+        // FIX: Create a NEW MediaStream when the first video track arrives so that
+        // React's useState sees a different object reference and triggers the
+        // useEffect in VirtualRoom that attaches srcObject to the <video> element.
+        // Without a new reference, React skips the re-render and Partner B never
+        // sees the video even though the WebRTC connection is healthy.
+        let rStream = remoteStreamRef.current;
+        const isFirstVideoTrack = !rStream || rStream.getVideoTracks().length === 0;
+
+        if (!rStream) {
+          rStream = new MediaStream();
+          remoteStreamRef.current = rStream;
         }
-        const rStream = remoteStreamRef.current;
+
         if (!rStream.getVideoTracks().some((t) => t.id === track.id)) {
           rStream.addTrack(track);
         }
 
-        // CRITICAL: Stable MediaStream identity!
-        // Do NOT create new MediaStream instances on every packet or onunmute.
-        setRemoteStream(rStream);
+        if (isFirstVideoTrack) {
+          // New identity so React re-renders and the video element picks up the stream
+          const freshStream = new MediaStream(rStream.getTracks());
+          remoteStreamRef.current = freshStream;
+          setRemoteStream(freshStream);
+        } else {
+          // Subsequent tracks on the same stream: bump revision to trigger dependent effects
+          setRemoteStream(remoteStreamRef.current);
+          setRemoteTrackRevision((c) => c + 1);
+        }
         updateState("LIVE");
 
         track.onunmute = () => {
@@ -1021,6 +1037,14 @@ export function useTheaterWebRTC({
             details: { trackId: track.id },
           });
           updateState("LIVE");
+          // Force React to re-evaluate remoteStream by creating a new MediaStream wrapper
+          // while preserving the same underlying tracks. This ensures the video element
+          // re-attaches srcObject when a track transitions from muted to unmuted.
+          if (remoteStreamRef.current) {
+            const refreshed = new MediaStream(remoteStreamRef.current.getTracks());
+            remoteStreamRef.current = refreshed;
+            setRemoteStream(refreshed);
+          }
           setRemoteTrackRevision((c) => c + 1);
         };
 
@@ -1059,7 +1083,11 @@ export function useTheaterWebRTC({
           if (!rStream.getAudioTracks().some((t) => t.id === track.id)) {
             rStream.addTrack(track);
           }
-          setRemoteStream(rStream);
+          // FIX: Create a new MediaStream reference so React detects the change
+          // and the audio element in VirtualRoom picks up the movie audio track.
+          const freshStream = new MediaStream(rStream.getTracks());
+          remoteStreamRef.current = freshStream;
+          setRemoteStream(freshStream);
           setRemoteTrackRevision((c) => c + 1);
         }
       }
@@ -1989,6 +2017,7 @@ export function useTheaterWebRTC({
           await flushPendingIce(pc);
 
           // Defensive receiver track recovery: ensure any newly provisioned receiver track is attached
+          let recoveredNewTrack = false;
           pc.getReceivers().forEach((receiver) => {
             const rTrack = receiver.track;
             if (rTrack && rTrack.kind === "video" && rTrack.readyState === "live") {
@@ -1998,11 +2027,17 @@ export function useTheaterWebRTC({
               const rStream = remoteStreamRef.current;
               if (!rStream.getVideoTracks().some((t) => t.id === rTrack.id)) {
                 rStream.addTrack(rTrack);
-                setRemoteStream(rStream);
-                updateState("LIVE");
+                recoveredNewTrack = true;
               }
             }
           });
+          // FIX: Create a new MediaStream reference so React detects the change
+          if (recoveredNewTrack && remoteStreamRef.current) {
+            const freshStream = new MediaStream(remoteStreamRef.current.getTracks());
+            remoteStreamRef.current = freshStream;
+            setRemoteStream(freshStream);
+            updateState("LIVE");
+          }
 
           if (localVoiceRef.current) {
             const vTrack = localVoiceRef.current.getAudioTracks()[0];
