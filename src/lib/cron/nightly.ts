@@ -19,6 +19,7 @@ import { petStateFromScore } from "@/lib/date-ist";
 import { getEngagementMeta, getEngagementScore } from "@/lib/engagement";
 import { getLocalAIProvider } from "@/lib/rie";
 import { createId } from "@/lib/ids";
+import { purgeRequestedCoupleData } from "@/lib/cleanup/deletion";
 
 async function flushCoupleDay(coupleId: string, date: string) {
   const score = await getEngagementScore(coupleId, date);
@@ -232,5 +233,11 @@ export async function runNightlyCalibrationJob() {
     console.error("[cron] vault memories purge failed", err);
   }
 
-  return { processed, verification, ephemeralPurged, vaultMemoriesPurged };
+  let coupleDeletion = { deleted: 0, failed: 0 };
+  try {
+    coupleDeletion = await purgeRequestedCoupleData();
+  } catch {
+    console.error("[cron] couple deletion unavailable");
+  }
+  return { processed, verification, ephemeralPurged, vaultMemoriesPurged, coupleDeletion };
 }

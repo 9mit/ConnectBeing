@@ -3,6 +3,7 @@
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { AppError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
+import { rotateUserSessions } from "@/lib/session-revocation";
 import {
   forgotPasswordSchema,
   updatePasswordSchema,
@@ -31,7 +32,7 @@ export async function forgotPasswordAction(
     const { getAppUrl } = await import("@/lib/app-url");
     const appUrl = getAppUrl();
 
-    const supabase = createClient();
+    const supabase = await createClient();
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${appUrl}/auth/callback?next=/update-password`,
     });
@@ -55,16 +56,18 @@ export async function updatePasswordAction(
   try {
     const parsed = updatePasswordSchema.parse(input);
     const { rateLimitOrThrow } = await import("@/lib/security");
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
+
+    if (!user) throw new AppError("UNAUTHORIZED", "Your reset session has expired. Request a new password reset link.", 401);
 
     let identifier = user?.id;
     if (!identifier) {
       try {
         const { headers } = await import("next/headers");
-        const headerList = headers();
+        const headerList = await headers();
         identifier =
           headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ||
           headerList.get("x-real-ip") ||
@@ -90,7 +93,8 @@ export async function updatePasswordAction(
         400,
       );
     }
-    return ok({ message: "Password updated.", redirectTo: "/dashboard" });
+    await rotateUserSessions(user.id);
+    return ok({ message: "Password updated.", redirectTo: "/begin" });
   } catch (e) {
     return fail(e);
   }

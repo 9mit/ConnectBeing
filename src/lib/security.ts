@@ -2,6 +2,7 @@ import { timingSafeEqual } from "crypto";
 
 import { redis } from "@/lib/redis";
 import { AppError } from "@/lib/errors";
+import { RATE_LIMIT_SCRIPT } from "@/lib/rate-limit-script";
 
 /** Constant-time string compare for secrets. */
 export function safeEqualString(a: string, b: string): boolean {
@@ -12,7 +13,7 @@ export function safeEqualString(a: string, b: string): boolean {
 }
 
 /**
- * Sliding-window style rate limit using Redis INCR + EXPIRE.
+ * Atomic fixed-window rate limit. Increment and expiry use one Redis operation.
  * Throws RATE_LIMITED when limit exceeded.
  */
 export async function rateLimitOrThrow(params: {
@@ -21,16 +22,7 @@ export async function rateLimitOrThrow(params: {
   windowSeconds: number;
   message?: string;
 }): Promise<void> {
-  const count = await redis.incr(params.key);
-  if (count === 1) {
-    await redis.expire(params.key, params.windowSeconds);
-  } else {
-    // Defense-in-depth: if key has no TTL, ensure TTL is applied so it doesn't leak
-    const ttl = await redis.ttl(params.key);
-    if (ttl === -1) {
-      await redis.expire(params.key, params.windowSeconds);
-    }
-  }
+  const count = await redis.eval<[number], number>(RATE_LIMIT_SCRIPT, [params.key], [params.windowSeconds]);
   if (count > params.limit) {
     throw new AppError(
       "RATE_LIMITED",

@@ -53,7 +53,7 @@ export async function completeOnboardingAction(
     });
 
     // Check for pending invite context
-    const cookieInvite = getPendingInviteCookie();
+    const cookieInvite = await getPendingInviteCookie();
     const redisByUser = await redis.get<string>(`pending-invite:${user.id}`);
     const pendingToken = cookieInvite || redisByUser;
 

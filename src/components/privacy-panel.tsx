@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useEffect, useState } from "react";
 import { Key, Download, Trash2, CheckCircle2, Lock, AlertTriangle } from "lucide-react";
 
 import {
@@ -17,10 +21,10 @@ export function PrivacyPanel() {
   const [error, setError] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deletedMsg, setDeletedMsg] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   async function loadStatus() {
-    const res = await getPrivacyStatusAction();
+    const res = await clientAction(() => getPrivacyStatusAction());
     if (res.ok) {
       setStatus(res.data);
       setError(null);
@@ -35,9 +39,9 @@ export function PrivacyPanel() {
   }, []);
 
   function handleExport() {
-    startTransition(async () => {
+    runTask(async () => {
       setError(null);
-      const res = await exportCoupleDataAction();
+      const res = await clientAction(() => exportCoupleDataAction());
       if (res.ok) {
         // Create browser download
         const blob = new Blob([res.data.exportPayload], { type: "application/json" });
@@ -54,9 +58,9 @@ export function PrivacyPanel() {
   }
 
   function handleDeleteCouple() {
-    startTransition(async () => {
+    runTask(async () => {
       setError(null);
-      const res = await requestCoupleDataDeletionAction();
+      const res = await clientAction(() => requestCoupleDataDeletionAction());
       if (res.ok) {
         setDeletedMsg("Couple data deletion scheduled. Your couple link has been dissolved.");
         setDeleteConfirm(false);
@@ -198,7 +202,7 @@ export function PrivacyPanel() {
           <AlertTriangle className="w-5 h-5 text-red-400" />
           <div>
             <h2 className="text-lg font-bold text-white font-display">Dissolve Couple & Purge Data</h2>
-            <p className="text-xs text-slate-300">Permanently delete your couple universe, memories, and shared links.</p>
+            <p className="text-xs text-slate-300">Unlink your space now and schedule shared data deletion in the nightly cleanup. Individual accounts remain available.</p>
           </div>
         </div>
 
@@ -209,12 +213,12 @@ export function PrivacyPanel() {
             className="px-5 py-2.5 rounded-xl border border-red-500/40 bg-red-500/10 text-xs font-bold text-red-300 hover:bg-red-500 hover:text-white transition-all flex items-center gap-2"
           >
             <Trash2 className="w-4 h-4" />
-            <span>Request Account & Data Wipe</span>
+            <span>Request Shared Data Deletion</span>
           </button>
         ) : (
           <div className="p-4 rounded-xl border border-red-500/50 bg-red-950/60 space-y-3">
             <p className="text-xs font-bold text-red-200">
-              Are you sure? This action will unlink both partners and permanently mark the couple as dissolved.
+              Are you sure? This will unlink both partners and permanently delete your shared memories and data during the nightly cleanup.
             </p>
             <div className="flex gap-2">
               <button

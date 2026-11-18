@@ -1,5 +1,7 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
@@ -75,10 +77,10 @@ export function LocationShare({
     }
 
     const topic = `couple:${coupleId}:location`;
-    const channel = supabase.channel(topic);
+    const channel = supabase.channel(topic, { config: { private: true } });
     channelRef.current = channel;
 
-    void authorizeRealtimeTopicAction(topic).then((auth) => {
+    void clientAction(() => authorizeRealtimeTopicAction(topic)).then((auth) => {
       if (disposed || !auth.ok) return;
       channel
         .on("broadcast", { event: "location" }, ({ payload }: { payload: any }) => {
@@ -131,7 +133,7 @@ export function LocationShare({
       if (uptimeRef.current >= 1) {
         const mins = Math.floor(uptimeRef.current);
         uptimeRef.current -= mins;
-        void recordLocationMinutesAction({ minutes: mins });
+        void clientAction(() => recordLocationMinutesAction({ minutes: mins }));
       }
     };
 

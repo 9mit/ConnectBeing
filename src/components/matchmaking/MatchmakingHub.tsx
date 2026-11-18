@@ -1,6 +1,10 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -48,7 +52,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
 
   const [candidate, setCandidate] = useState<PrivacySafeMatchCard | null>(null);
   const [loadingCandidate, setLoadingCandidate] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setFeedback(message));
 
   // Connections
   const [connections, setConnections] = useState<
@@ -82,48 +86,43 @@ export function MatchmakingHub({ initialStatus }: Props) {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [respondingAction, setRespondingAction] = useState<string | null>(null);
 
-  // Load next candidate when enabled
-  const fetchNextCandidate = () => {
+  const fetchNextCandidate = async () => {
     setLoadingCandidate(true);
-    startTransition(async () => {
-      const res = await getNextCandidateAction();
-      if (res.ok) {
-        setCandidate(res.data);
-      }
-      setLoadingCandidate(false);
-    });
+    const res = await clientAction(() => getNextCandidateAction());
+    if (res.ok) setCandidate(res.data);
+    else setFeedback(res.error.message);
+    setLoadingCandidate(false);
   };
 
-  const fetchConnections = () => {
-    startTransition(async () => {
-      const res = await getConnectionsAction();
-      if (res.ok) {
-        setConnections(res.data);
-      }
-    });
+  const fetchConnections = async () => {
+    const res = await clientAction(() => getConnectionsAction());
+    if (res.ok) setConnections(res.data);
+    else setFeedback(res.error.message);
   };
 
   useEffect(() => {
     if (enabled && !paused) {
-      fetchNextCandidate();
-      fetchConnections();
+      void fetchNextCandidate();
+      void fetchConnections();
     }
   }, [enabled, paused]);
 
   useEffect(() => {
+    let active = true;
+    setMessages([]);
     if (selectedConnectionId) {
-      startTransition(async () => {
-        const res = await getConnectionMessagesAction(selectedConnectionId);
-        if (res.ok) {
-          setMessages(res.data);
-        }
+      void clientAction(() => getConnectionMessagesAction(selectedConnectionId)).then(res => {
+        if (!active) return;
+        if (res.ok) setMessages(res.data);
+        else setFeedback(res.error.message);
       });
     }
+    return () => { active = false; };
   }, [selectedConnectionId]);
 
   const handleConsent = (optIn: boolean) => {
-    startTransition(async () => {
-      const res = await setMatchmakingConsentAction(optIn);
+    runTask(async () => {
+      const res = await clientAction(() => setMatchmakingConsentAction(optIn));
       if (res.ok) {
         setEnabled(optIn);
         setFeedback(optIn ? `Welcome to ${BRAND.name} Compatibility Discovery.` : "Matchmaking disabled.");
@@ -132,9 +131,9 @@ export function MatchmakingHub({ initialStatus }: Props) {
   };
 
   const handleTogglePause = () => {
-    startTransition(async () => {
+    runTask(async () => {
       const nextState = !paused;
-      const res = await setMatchmakingPausedAction(nextState);
+      const res = await clientAction(() => setMatchmakingPausedAction(nextState));
       if (res.ok) {
         setPaused(nextState);
         setFeedback(nextState ? "Matchmaking paused." : "Matchmaking resumed.");
@@ -143,26 +142,26 @@ export function MatchmakingHub({ initialStatus }: Props) {
   };
 
   const handleRespond = (action: "interested" | "passed" | "saved_later") => {
-    if (!candidate) return;
+    if (!candidate || pending) return;
     const cid = candidate.candidateId;
     setRespondingAction(action);
-    startTransition(async () => {
+    runTask(async () => {
       try {
-        const res = await respondToCandidateAction({
+        const res = await clientAction(() => respondToCandidateAction({
           candidateId: cid,
           action,
-        });
+        }));
 
         if (res.ok) {
           if (res.data.mutualMatch) {
             setFeedback("❤️ Mutual Match! You both expressed interest. An introduction is open!");
-            fetchConnections();
+            await fetchConnections();
           } else if (action === "interested") {
             setFeedback("Interest noted privately. If they also express interest, you'll be connected.");
           } else if (action === "passed") {
             setFeedback("Profile skipped.");
           }
-          fetchNextCandidate();
+          await fetchNextCandidate();
         }
       } finally {
         setRespondingAction(null);
@@ -175,14 +174,14 @@ export function MatchmakingHub({ initialStatus }: Props) {
     if (!selectedConnectionId || !newMessage.trim()) return;
 
     const text = newMessage.trim();
-    setNewMessage("");
 
-    startTransition(async () => {
-      const res = await sendConnectionMessageAction({
+    runTask(async () => {
+      const res = await clientAction(() => sendConnectionMessageAction({
         connectionId: selectedConnectionId,
         content: text,
-      });
+      }));
       if (res.ok) {
+        setNewMessage("");
         setMessages((prev) => [
           ...prev,
           {
@@ -199,17 +198,17 @@ export function MatchmakingHub({ initialStatus }: Props) {
 
   const handleReportAndBlock = () => {
     if (!reportingCandidateId) return;
-    startTransition(async () => {
-      await reportAndBlockCandidateAction({
+    runTask(async () => {
+      const result = await clientAction(() => reportAndBlockCandidateAction({
         candidateId: reportingCandidateId,
         category: reportReason,
         details: reportDetails,
-      });
+      }));
+      if (!result.ok) { setFeedback(result.error.message); return; }
       setReportingCandidateId(null);
       setReportDetails("");
       setFeedback("User reported and blocked. You will never be matched again.");
-      fetchNextCandidate();
-      fetchConnections();
+      await Promise.all([fetchNextCandidate(), fetchConnections()]);
     });
   };
 
@@ -327,7 +326,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
           <button
             onClick={() => {
               setActiveTab("connections");
-              fetchConnections();
+              void fetchConnections();
             }}
             className={`px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 ${
               activeTab === "connections"

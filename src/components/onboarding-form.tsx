@@ -1,22 +1,26 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 
 import { completeOnboardingAction } from "@/actions/onboarding";
 
 export function OnboardingForm() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     const fd = new FormData(e.currentTarget);
 
-    startTransition(async () => {
-      const result = await completeOnboardingAction({
+    runTask(async () => {
+      const result = await clientAction(() => completeOnboardingAction({
         name: String(fd.get("name") ?? ""),
         age: Number(fd.get("age")),
         gender: String(fd.get("gender") ?? ""),
@@ -31,7 +35,7 @@ export function OnboardingForm() {
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean),
-      });
+      }));
 
       if (!result.ok) {
         setError(result.error.message);

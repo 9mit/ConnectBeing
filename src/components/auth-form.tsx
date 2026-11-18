@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useState } from "react";
 import Link from "next/link";
 
 import { loginSchema, registerSchema } from "@/lib/validations";
@@ -34,7 +36,7 @@ export function AuthForm({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -61,7 +63,7 @@ export function AuthForm({
       return;
     }
 
-    startTransition(async () => {
+    runTask(async () => {
       try {
         const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/register";
         const payload =

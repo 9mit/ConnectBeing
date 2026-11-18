@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useEffect, useState } from "react";
 
 import {
   cancelPremiumSubscriptionAction,
@@ -44,22 +48,22 @@ export function BillingPanel() {
     ReturnType<typeof getBillingStatusAction>
   > | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   useEffect(() => {
-    void getBillingStatusAction().then(setStatus);
+    void clientAction(() => getBillingStatusAction()).then(setStatus);
   }, []);
 
   function refresh() {
-    void getBillingStatusAction().then(setStatus);
+    void clientAction(() => getBillingStatusAction()).then(setStatus);
   }
 
   function subscribe() {
     setError(null);
-    startTransition(async () => {
+    runTask(async () => {
       try {
         await loadRazorpayScript();
-        const result = await createPremiumSubscriptionAction();
+        const result = await clientAction(() => createPremiumSubscriptionAction());
         if (!result.ok) {
           setError(result.error.message);
           return;
@@ -87,8 +91,8 @@ export function BillingPanel() {
   }
 
   function cancel() {
-    startTransition(async () => {
-      const result = await cancelPremiumSubscriptionAction();
+    runTask(async () => {
+      const result = await clientAction(() => cancelPremiumSubscriptionAction());
       if (!result.ok) setError(result.error.message);
       else refresh();
     });

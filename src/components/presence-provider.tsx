@@ -1,5 +1,7 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
 import {
   createContext,
   useContext,
@@ -160,7 +162,7 @@ export function PresenceProvider({
 
   const refreshNotifications = useCallback(async () => {
     try {
-      const res = await getUnreadNotificationsCountAction();
+      const res = await clientAction(() => getUnreadNotificationsCountAction());
       if (res.ok) {
         setUnreadNotificationsCount(res.data.unreadCount);
       }
@@ -229,14 +231,14 @@ export function PresenceProvider({
 
     const topic = `couple:${coupleId}:presence`;
 
-    void authorizeRealtimeTopicAction(topic).then((auth) => {
+    void clientAction(() => authorizeRealtimeTopicAction(topic)).then((auth) => {
       if (disposed || !auth.ok) {
         setHealth("offline");
       }
     });
 
     const channel = supabase.channel(topic, {
-      config: { presence: { key: userId } },
+      config: { private: true, presence: { key: userId } },
     });
     channelRef.current = channel;
 
@@ -298,7 +300,7 @@ export function PresenceProvider({
     window.addEventListener("offline", onOffline);
 
     // Initial heartbeat
-    void recordHeartbeatAction(myStatusRef.current);
+    void clientAction(() => recordHeartbeatAction(myStatusRef.current));
 
     return () => {
       disposed = true;
@@ -317,10 +319,10 @@ export function PresenceProvider({
     const interval = setInterval(async () => {
       try {
         // Send our heartbeat
-        await recordHeartbeatAction(myStatusRef.current);
+        await clientAction(() => recordHeartbeatAction(myStatusRef.current));
 
         // Query partner's state from Redis fallback
-        const res = await getPartnerPresenceAction();
+        const res = await clientAction(() => getPartnerPresenceAction());
         if (isMounted && res.ok) {
           if (res.data.partnerOnline) {
             setPartnerOnline(true);
@@ -344,7 +346,7 @@ export function PresenceProvider({
 
     const interval = setInterval(async () => {
       try {
-        const res = await checkPendingNudgeAction();
+        const res = await clientAction(() => checkPendingNudgeAction());
         if (isMounted && res.ok && res.data.hasNudge) {
           triggerNudgeDisplay(res.data.senderName || "Your partner", res.data.timestamp || "");
         }
@@ -366,7 +368,7 @@ export function PresenceProvider({
 
     const interval = setInterval(async () => {
       try {
-        const res = await pollPendingNotificationsAction();
+        const res = await clientAction(() => pollPendingNotificationsAction());
         if (isMounted && res.ok && res.data.notifications.length > 0) {
           for (const notif of res.data.notifications) {
             triggerNotificationDisplay(notif);
@@ -407,7 +409,7 @@ export function PresenceProvider({
     setMyStatus(nextStatus);
     myStatusRef.current = nextStatus;
 
-    void recordHeartbeatAction(nextStatus);
+    void clientAction(() => recordHeartbeatAction(nextStatus));
 
     if (channelRef.current) {
       if (nextStatus === "online") {
@@ -424,7 +426,7 @@ export function PresenceProvider({
     }
     setNudgePending(true);
     try {
-      const res = await sendNudgeNotificationAction();
+      const res = await clientAction(() => sendNudgeNotificationAction());
       if (!res.ok) {
         return { ok: false, message: res.error.message };
       }

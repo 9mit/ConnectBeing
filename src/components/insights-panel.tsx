@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useEffect, useState } from "react";
 import {
   RefreshCw,
   MessageSquare,
@@ -76,10 +80,10 @@ export function InsightsPanel({ initialData }: { initialData?: InsightsData | nu
   const [data, setData] = useState<InsightsData | null>(initialData ?? null);
   const [loading, setLoading] = useState(!initialData);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   async function loadData() {
-    const res = await getInsightsAction();
+    const res = await clientAction(() => getInsightsAction());
     if (res.ok) {
       setData(res.data);
       setError(null);
@@ -96,8 +100,8 @@ export function InsightsPanel({ initialData }: { initialData?: InsightsData | nu
   }, [initialData]);
 
   function handleRefresh() {
-    startTransition(async () => {
-      const res = await refreshInsightsAction();
+    runTask(async () => {
+      const res = await clientAction(() => refreshInsightsAction());
       if (res.ok) {
         await loadData();
       } else {

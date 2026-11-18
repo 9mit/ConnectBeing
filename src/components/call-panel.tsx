@@ -1,5 +1,7 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
@@ -86,8 +88,8 @@ export function CallPanel({
         1,
         Math.round((Date.now() - connectedAt.current) / 60000),
       );
-      void recordAudioMinutesAction({ minutes: mins });
-      void recordCallEventAction({ kind: "ended" });
+      void clientAction(() => recordAudioMinutesAction({ minutes: mins }));
+      void clientAction(() => recordCallEventAction({ kind: "ended" }));
       connectedAt.current = null;
     }
   }, []);
@@ -236,7 +238,7 @@ export function CallPanel({
   useEffect(() => {
     const id = window.setInterval(() => {
       if (!isLeaderRef.current || status !== "idle") return;
-      void getIncomingCallAction().then((res) => {
+      void clientAction(() => getIncomingCallAction()).then((res) => {
         if (res.ok && res.data) setIncomingCallId(res.data.callId);
         else setIncomingCallId(null);
       });
@@ -279,12 +281,12 @@ export function CallPanel({
     }
 
     const topic = `couple:${coupleId}:call`;
-    void authorizeRealtimeTopicAction(topic).then((auth) => {
+    void clientAction(() => authorizeRealtimeTopicAction(topic)).then((auth) => {
       if (!auth.ok) setSubscribed(false);
     });
 
     const channel = supabase.channel(topic, {
-      config: { broadcast: { self: false } },
+      config: { private: true, broadcast: { self: false } },
     });
     channelRef.current = channel;
 
@@ -434,8 +436,8 @@ export function CallPanel({
     }
     callIdRef.current = crypto.randomUUID();
     setStatus("calling");
-    void recordCallEventAction({ kind: "started" });
-    void ringPartnerAction({ callId: callIdRef.current });
+    void clientAction(() => recordCallEventAction({ kind: "started" }));
+    void clientAction(() => ringPartnerAction({ callId: callIdRef.current }));
     const pc = createPc();
     await attachLocalMedia(pc);
     try {
@@ -450,7 +452,7 @@ export function CallPanel({
 
   function endCall() {
     sendSignal("call:end", {});
-    void clearCallInviteAction();
+    void clientAction(() => clearCallInviteAction());
     cleanup();
     setStatus("idle");
     setIncomingCallId(null);

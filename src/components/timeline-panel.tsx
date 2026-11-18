@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Clock,
@@ -68,16 +72,17 @@ export function TimelinePanel() {
   const [capsuleTitle, setCapsuleTitle] = useState("");
   const [capsuleMessage, setCapsuleMessage] = useState("");
   const [capsuleUnlockDate, setCapsuleUnlockDate] = useState("");
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   async function loadData() {
     const [timelineRes, capsulesRes] = await Promise.all([
-      getRelationshipTimelineAction(),
-      listTimeCapsulesAction(),
+      clientAction(() => getRelationshipTimelineAction()),
+      clientAction(() => listTimeCapsulesAction()),
     ]);
 
     if (timelineRes.ok) setEvents(timelineRes.data.events);
     if (capsulesRes.ok) setCapsules(capsulesRes.data.capsules);
+    setError(!timelineRes.ok ? timelineRes.error.message : !capsulesRes.ok ? capsulesRes.error.message : null);
     setLoading(false);
   }
 
@@ -89,12 +94,12 @@ export function TimelinePanel() {
     e.preventDefault();
     if (!capsuleTitle || !capsuleMessage || !capsuleUnlockDate) return;
 
-    startTransition(async () => {
-      const res = await createTimeCapsuleAction({
+    runTask(async () => {
+      const res = await clientAction(() => createTimeCapsuleAction({
         title: capsuleTitle,
         message: capsuleMessage,
         unlockAt: new Date(capsuleUnlockDate).toISOString(),
-      });
+      }));
 
       if (res.ok) {
         setCapsuleTitle("");
@@ -112,9 +117,9 @@ export function TimelinePanel() {
 
   function handleUnlockCapsule(id: string) {
     setUnlockingId(id);
-    startTransition(async () => {
+    runTask(async () => {
       try {
-        const res = await unlockTimeCapsuleAction(id);
+        const res = await clientAction(() => unlockTimeCapsuleAction(id));
         if (res.ok) {
           await loadData();
         } else {

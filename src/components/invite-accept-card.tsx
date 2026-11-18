@@ -1,6 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Heart, Sparkles, AlertCircle, ArrowRight, ShieldCheck } from "lucide-react";
 
@@ -14,14 +18,14 @@ interface InviteAcceptCardProps {
 
 export function InviteAcceptCard({ token, partnerName }: InviteAcceptCardProps) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
   const handleAccept = () => {
     setError(null);
-    startTransition(async () => {
-      const res = await acceptCoupleInviteAction(token);
+    runTask(async () => {
+      const res = await clientAction(() => acceptCoupleInviteAction(token));
       if (!res.ok) {
         setError(res.error.message || "Failed to join relationship space.");
         return;

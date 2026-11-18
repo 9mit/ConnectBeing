@@ -8,6 +8,7 @@ import {
 } from "@/lib/auth-login";
 import { applyCookies } from "@/lib/response-cookies";
 import { safeInternalPath } from "@/lib/security";
+import { getRequestOrigin } from "@/lib/request-origin";
 import {
   AUTH_COOKIE_NAME,
   createAuthToken,
@@ -15,7 +16,8 @@ import {
 } from "@/lib/session";
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = getRequestOrigin(request);
   const code = searchParams.get("code");
   const next = safeInternalPath(searchParams.get("next"), "/dashboard");
 
@@ -98,6 +100,7 @@ export async function GET(request: NextRequest) {
 
     const token = await createAuthToken({
       userId: appUser.id,
+      sessionVersion: appUser.sessionVersion,
       supabaseAuthId: data.user.id,
       email,
     });

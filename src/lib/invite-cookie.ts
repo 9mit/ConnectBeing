@@ -4,18 +4,18 @@ export const INVITE_COOKIE_NAME = "madlove_pending_invite";
 
 const COOKIE_MAX_AGE = 60 * 60 * 72; // 72 hours
 
-export function getPendingInviteCookie(): string | null {
+export async function getPendingInviteCookie(): Promise<string | null> {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     return cookieStore.get(INVITE_COOKIE_NAME)?.value || null;
   } catch {
     return null;
   }
 }
 
-export function setPendingInviteCookie(token: string): void {
+export async function setPendingInviteCookie(token: string): Promise<void> {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     cookieStore.set(INVITE_COOKIE_NAME, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -28,9 +28,9 @@ export function setPendingInviteCookie(token: string): void {
   }
 }
 
-export function clearPendingInviteCookie(): void {
+export async function clearPendingInviteCookie(): Promise<void> {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     cookieStore.set(INVITE_COOKIE_NAME, "", {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

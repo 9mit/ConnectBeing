@@ -5,7 +5,9 @@ import { z } from "zod";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { requireAppUser } from "@/lib/auth";
 import { rateLimitOrThrow } from "@/lib/security";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { rotateUserSessions } from "@/lib/session-revocation";
+import { AppError } from "@/lib/errors";
 
 const updatePasswordSchema = z.object({
   password: z
@@ -56,16 +58,18 @@ export async function updatePasswordAction(
       message: "Too many password change attempts. Try again later.",
     });
 
-    const admin = createAdminClient();
-    const { error } = await admin.auth.admin.updateUserById(
-      user.supabaseAuthId,
-      { password: parsed.password },
-    );
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getUser();
+    if (data.user?.id !== user.supabaseAuthId) {
+      throw new AppError("UNAUTHORIZED", "Please sign in again before changing your password.", 401);
+    }
+    const { error } = await supabase.auth.updateUser({ password: parsed.password });
 
     if (error) {
       return fail(error);
     }
 
+    await rotateUserSessions(user.supabaseAuthId);
     return ok({ updated: true });
   } catch (e) {
     return fail(e);

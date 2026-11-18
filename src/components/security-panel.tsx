@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useEffect, useState } from "react";
 import { Shield, Key, CheckCircle2, Save, Laptop } from "lucide-react";
 
 import {
@@ -18,10 +22,10 @@ export function SecurityPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   async function loadStatus() {
-    const res = await getSecurityStatusAction();
+    const res = await clientAction(() => getSecurityStatusAction());
     if (res.ok) {
       setStatus(res.data);
       setError(null);
@@ -46,11 +50,11 @@ export function SecurityPanel() {
       return;
     }
 
-    startTransition(async () => {
+    runTask(async () => {
       setError(null);
-      const res = await updatePasswordAction({
+      const res = await clientAction(() => updatePasswordAction({
         password: newPassword,
-      });
+      }));
 
       if (res.ok) {
         setNewPassword("");

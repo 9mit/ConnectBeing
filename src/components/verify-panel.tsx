@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useCallback, useEffect, useState } from "react";
 
 import {
   getVerificationStatusAction,
@@ -22,11 +26,10 @@ export function VerifyPanel() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showEarlyExchange, setShowEarlyExchange] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
-  function refresh() {
-    startTransition(async () => {
-      const res = await getVerificationStatusAction();
+  const refresh = useCallback(async () => {
+      const res = await clientAction(() => getVerificationStatusAction());
       if (!res.ok) {
         setError(res.error.message);
         return;
@@ -39,32 +42,31 @@ export function VerifyPanel() {
       setExpired(res.data.expired);
       setDueSoon(res.data.dueSoon);
       setError(null);
-    });
-  }
-
-  useEffect(() => {
-    refresh();
   }, []);
 
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
   function onReveal() {
-    startTransition(async () => {
+    runTask(async () => {
       setError(null);
-      const res = await revealVerificationCodeAction();
+      const res = await clientAction(() => revealVerificationCodeAction());
       if (!res.ok) {
         setError(res.error.message);
         return;
       }
       setCode(res.data.code);
       setMessage(`Share this code with your partner before ${formatSessionDateTime(res.data.periodEnd)}.`);
-      refresh();
+      await refresh();
     });
   }
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    startTransition(async () => {
+    runTask(async () => {
       setError(null);
-      const res = await submitVerificationCodeAction({ code: input });
+      const res = await clientAction(() => submitVerificationCodeAction({ code: input }));
       if (!res.ok) {
         setError(res.error.message);
         return;
@@ -74,7 +76,7 @@ export function VerifyPanel() {
       );
       setInput("");
       setShowEarlyExchange(false);
-      refresh();
+      await refresh();
     });
   }
 

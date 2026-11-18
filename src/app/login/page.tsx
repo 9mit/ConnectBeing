@@ -15,12 +15,13 @@ export const dynamic = "force-dynamic";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams?: { next?: string; registered?: string; error?: string; logout?: string; force?: string };
+  searchParams?: Promise<{ next?: string; registered?: string; error?: string; logout?: string; force?: string }>;
 }) {
-  const next = searchParams?.next;
-  const registered = searchParams?.registered === "1";
-  const errorParam = searchParams?.error;
-  const hasOverrideParam = !!(next || registered || errorParam || searchParams?.logout || searchParams?.force);
+  const query = await searchParams;
+  const next = query?.next;
+  const registered = query?.registered === "1";
+  const errorParam = query?.error;
+  const hasOverrideParam = !!(next || registered || errorParam || query?.logout || query?.force);
 
   if (!hasOverrideParam) {
     const appUser = await getAppUser();
@@ -57,7 +58,7 @@ export default async function LoginPage({
             className="w-full mb-6 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-4 text-xs font-mono text-emerald-300 text-center"
             role="status"
           >
-            ✦ Account created successfully. Please enter your sanctuary.
+            ✦ Check your inbox to confirm your email if requested, then sign in.
           </div>
         )}
 

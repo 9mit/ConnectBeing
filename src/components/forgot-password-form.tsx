@@ -1,6 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useState } from "react";
 import Link from "next/link";
 
 import { forgotPasswordAction } from "@/actions/auth";
@@ -10,7 +14,7 @@ export function ForgotPasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -31,8 +35,8 @@ export function ForgotPasswordForm() {
       return;
     }
 
-    startTransition(async () => {
-      const result = await forgotPasswordAction({ email: parsed.data.email });
+    runTask(async () => {
+      const result = await clientAction(() => forgotPasswordAction({ email: parsed.data.email }));
 
       if (!result.ok) {
         setError(result.error.message);

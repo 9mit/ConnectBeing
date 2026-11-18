@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useEffect, useState } from "react";
 import { Check, Sparkles } from "lucide-react";
 
 import { getDailyQuizAction, submitQuizAction } from "@/actions/quiz";
@@ -16,10 +20,10 @@ export function QuizPanel({
   const [answers, setAnswers] = useState<string[]>([]);
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   async function loadQuiz() {
-    const res = await getDailyQuizAction();
+    const res = await clientAction(() => getDailyQuizAction());
     setData(res);
   }
 
@@ -134,11 +138,11 @@ export function QuizPanel({
                 answers.filter(Boolean).length !== quiz.questions.length
               }
               onClick={() => {
-                startTransition(async () => {
-                  const res = await submitQuizAction({
+                runTask(async () => {
+                  const res = await clientAction(() => submitQuizAction({
                     questionSetId: quiz.questionSetId,
                     answers,
-                  });
+                  }));
                   if (!res.ok) {
                     setError(res.error.message);
                     return;

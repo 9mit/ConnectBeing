@@ -171,7 +171,7 @@ export async function acceptCoupleInviteAction(
       acceptingUserId: user.id,
     });
 
-    clearPendingInviteCookie();
+    await clearPendingInviteCookie();
 
     return ok({
       redirectTo: "/dashboard",

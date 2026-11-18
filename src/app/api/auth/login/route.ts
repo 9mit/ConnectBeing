@@ -17,6 +17,8 @@ import {
   SessionSecretError,
 } from "@/lib/session";
 import { loginSchema } from "@/lib/validations";
+import { AppError } from "@/lib/errors";
+import { isSameOriginRequest } from "@/lib/request-origin";
 
 export const dynamic = "force-dynamic";
 
@@ -27,11 +29,11 @@ const loginBodySchema = loginSchema.extend({
   next: z
     .string()
     .max(200)
-    .regex(/^\/[a-zA-Z0-9/_-]*$/)
     .optional(),
 });
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return NextResponse.json({ ok: false, error: { message: "Invalid request origin." } }, { status: 403 });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -197,6 +199,7 @@ export async function POST(request: NextRequest) {
     try {
       token = await createAuthToken({
         userId: appUser.id,
+      sessionVersion: appUser.sessionVersion,
         supabaseAuthId: data.user.id,
         email,
       });
@@ -228,6 +231,9 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (err: unknown) {
+    if (err instanceof AppError) {
+      return NextResponse.json({ ok: false, error: { code: err.code, message: err.message } }, { status: err.status });
+    }
     if (err instanceof SessionSecretError) {
       return NextResponse.json(
         { ok: false, error: { message: "Authentication service misconfigured." } },

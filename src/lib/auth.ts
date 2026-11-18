@@ -15,7 +15,6 @@ import {
   type OnboardingProfile,
 } from "@/db/schema";
 import { AppError } from "@/lib/errors";
-import { createId } from "@/lib/ids";
 import { AUTH_COOKIE_NAME, verifyAuthToken } from "@/lib/session";
 
 const safeCache = typeof cache === "function" ? cache : <T extends (...args: any[]) => any>(fn: T): T => fn;
@@ -33,7 +32,7 @@ export type SessionUser = User & {
 
 export const getAuthUser = safeCache(async function getAuthUser() {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
     if (!token) return null;
 
@@ -44,6 +43,7 @@ export const getAuthUser = safeCache(async function getAuthUser() {
       id: session.supabaseAuthId,
       email: session.email,
       userId: session.userId,
+      sessionVersion: session.sessionVersion ?? 0,
     };
   } catch {
     return null;
@@ -91,80 +91,13 @@ export const getAppUser = safeCache(async function getAppUser(): Promise<Session
       });
     }
 
-    if (!row && authUser.email) {
-      const normalizedEmail = authUser.email.trim().toLowerCase();
-      const existingByEmail = await db.query.users.findFirst({
-        where: eq(users.email, normalizedEmail),
-        with: {
-          couple: true,
-          onboardingProfile: true,
-          coupleMemberships: {
-            where: eq(coupleMembers.status, "active"),
-            with: { couple: true },
-          },
-        },
-      });
-      if (existingByEmail) {
-        if (existingByEmail.supabaseAuthId !== authUser.id) {
-          try {
-            await db
-              .update(users)
-              .set({ supabaseAuthId: authUser.id, updatedAt: new Date() })
-              .where(eq(users.id, existingByEmail.id));
-            existingByEmail.supabaseAuthId = authUser.id;
-          } catch (e) {
-            console.warn("[getAppUser] Link supabaseAuthId warning:", e);
-          }
-        }
-        row = existingByEmail;
-      }
-    }
-
-    if (!row) {
-      const userId = createId();
-      const normalizedEmail = authUser.email ? authUser.email.trim().toLowerCase() : "";
-      try {
-        await db.insert(users).values({
-          id: userId,
-          supabaseAuthId: authUser.id,
-          email: normalizedEmail,
-        });
-        row = await db.query.users.findFirst({
-          where: eq(users.supabaseAuthId, authUser.id),
-          with: {
-            couple: true,
-            onboardingProfile: true,
-            coupleMemberships: {
-              where: eq(coupleMembers.status, "active"),
-              with: { couple: true },
-            },
-          },
-        });
-      } catch (insertErr) {
-        console.warn("[getAppUser] Insert fallback collision:", insertErr);
-        if (normalizedEmail) {
-          row = await db.query.users.findFirst({
-            where: eq(users.email, normalizedEmail),
-            with: {
-              couple: true,
-              onboardingProfile: true,
-              coupleMemberships: {
-                where: eq(coupleMembers.status, "active"),
-                with: { couple: true },
-              },
-            },
-          });
-        }
-      }
-    }
-
-    if (!row) return null;
+    if (!row || row.supabaseAuthId !== authUser.id || row.sessionVersion !== authUser.sessionVersion) return null;
 
     let activeCouple: ActiveCouple | null = null;
     const candidateCouple =
       row.coupleMemberships?.[0]?.couple ?? row.couple ?? null;
 
-    if (candidateCouple && candidateCouple.status === "active" && candidateCouple.userBId) {
+    if (candidateCouple && candidateCouple.status === "active" && candidateCouple.userBId && isCoupleMember(candidateCouple, row.id)) {
       activeCouple = candidateCouple as ActiveCouple;
     }
 
@@ -174,7 +107,7 @@ export const getAppUser = safeCache(async function getAppUser(): Promise<Session
       onboardingProfile: row.onboardingProfile ?? null,
     };
   } catch (err) {
-    console.error("[getAppUser] DB error:", err);
+    console.error("[getAppUser] database unavailable");
     return null;
   }
 });
@@ -272,7 +205,7 @@ export const getAuthenticatedUserContext = safeCache(
 
     const coupleRow = membership?.couple ?? appUser.couple ?? null;
 
-    if (coupleRow && coupleRow.status === "active" && coupleRow.userBId) {
+    if (coupleRow && coupleRow.status === "active" && coupleRow.userBId && isCoupleMember(coupleRow, appUser.id)) {
       const activeCouple = coupleRow as ActiveCouple;
       const partnerId =
         coupleRow.userAId === appUser.id

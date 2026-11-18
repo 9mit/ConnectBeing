@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Camera,
@@ -15,6 +19,7 @@ import {
   listTimelineAction,
 } from "@/actions/media";
 import { formatDateLong, formatDateShort } from "@/lib/date";
+import { useDialog } from "@/lib/use-dialog";
 
 type TimelineItem = {
   id: string;
@@ -55,11 +60,12 @@ export function MemoriesGallery() {
   const [error, setError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<TimelineItem | null>(null);
-  const [pending, startTransition] = useTransition();
+  const dialogRef = useDialog(Boolean(selectedPhoto), () => setSelectedPhoto(null));
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
   const formRef = useRef<HTMLFormElement>(null);
 
   async function refresh() {
-    const result = await listTimelineAction();
+    const result = await clientAction(() => listTimelineAction());
     if (result.ok) setItems(result.data.items);
     else setError(result.error.message);
   }
@@ -119,12 +125,12 @@ export function MemoriesGallery() {
               const fd = new FormData(form);
               const file = fd.get("file") as File | null;
               if (!file) return;
-              startTransition(async () => {
+              runTask(async () => {
                 const mimeType = file.type as "image/jpeg" | "image/png" | "image/webp";
-                const presign = await createPresignedUploadAction({
+                const presign = await clientAction(() => createPresignedUploadAction({
                   kind: "memory",
                   mimeType,
-                });
+                }));
                 if (!presign.ok) {
                   setError(presign.error.message);
                   return;
@@ -144,13 +150,13 @@ export function MemoriesGallery() {
                   ? new Date().toISOString()
                   : parsedTaken.toISOString();
 
-                const confirm = await confirmMemoryUploadAction({
+                const confirm = await clientAction(() => confirmMemoryUploadAction({
                   storageKey: presign.data.storageKey,
                   mimeType,
                   caption: String(fd.get("caption") || "") || undefined,
                   takenAt,
                   eventLabel: String(fd.get("eventLabel") || "") || undefined,
-                });
+                }));
                 if (!confirm.ok) {
                   setError(confirm.error.message);
                   return;
@@ -169,6 +175,7 @@ export function MemoriesGallery() {
               <button
                 type="button"
                 onClick={() => setIsUploading(false)}
+                aria-label="Close memory upload"
                 className="text-zinc-400 hover:text-white p-1"
               >
                 <X className="w-4 h-4" />
@@ -331,6 +338,8 @@ export function MemoriesGallery() {
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={item.url}
+                          loading="lazy"
+                          decoding="async"
                           alt={item.title}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
@@ -364,6 +373,11 @@ export function MemoriesGallery() {
       <AnimatePresence>
         {selectedPhoto && (
           <motion.div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedPhoto.title}
+            tabIndex={-1}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

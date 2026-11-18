@@ -1,5 +1,7 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
 import { useEffect, useRef, useState, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { authorizeRealtimeTopicAction } from "@/actions/realtime-auth";
@@ -79,11 +81,11 @@ export function useDoodleRealtime({
 
     const topic = `couple:${coupleId}:doodle`;
     const channel = supabase.channel(topic, {
-      config: { presence: { key: userId } },
+      config: { private: true, presence: { key: userId } },
     });
     channelRef.current = channel;
 
-    void authorizeRealtimeTopicAction(topic).then((auth) => {
+    void clientAction(() => authorizeRealtimeTopicAction(topic)).then((auth) => {
       if (disposed || !auth.ok) return;
 
       channel
@@ -145,7 +147,7 @@ export function useDoodleRealtime({
       if (saveDebounceTimerRef.current) {
         clearTimeout(saveDebounceTimerRef.current);
         saveDebounceTimerRef.current = null;
-        void saveDoodleCanvasAction({ strokes: getCurrentStrokesRef.current() });
+        void clientAction(() => saveDoodleCanvasAction({ strokes: getCurrentStrokesRef.current() }));
       }
       channelRef.current = null;
       void supabase.removeChannel(channel);
@@ -158,7 +160,7 @@ export function useDoodleRealtime({
       if (saveDebounceTimerRef.current) {
         clearTimeout(saveDebounceTimerRef.current);
         saveDebounceTimerRef.current = null;
-        void saveDoodleCanvasAction({ strokes: getCurrentStrokesRef.current() });
+        void clientAction(() => saveDoodleCanvasAction({ strokes: getCurrentStrokesRef.current() }));
       }
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
@@ -247,9 +249,9 @@ export function useDoodleRealtime({
       saveDebounceTimerRef.current = null;
       try {
         const freshStrokes = getCurrentStrokesRef.current();
-        const res = await saveDoodleCanvasAction({
+        const res = await clientAction(() => saveDoodleCanvasAction({
           strokes: freshStrokes,
-        });
+        }));
         if (res.ok) {
           setSaveStatus("saved");
           setTimeout(() => setSaveStatus("idle"), 2500);

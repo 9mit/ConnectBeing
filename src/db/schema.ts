@@ -167,6 +167,7 @@ export const users = pgTable(
     isOnboarded: boolean("is_onboarded").notNull().default(false),
     failedLoginAttempts: integer("failed_login_attempts").notNull().default(0),
     lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    sessionVersion: integer("session_version").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -325,6 +326,7 @@ export const couples = pgTable(
       .notNull()
       .defaultNow(),
     dissolvedAt: timestamp("dissolved_at", { withTimezone: true }),
+    deletionRequestedAt: timestamp("deletion_requested_at", { withTimezone: true }),
   },
   (table) => [
     index("couples_status_idx").on(table.status),
@@ -406,6 +408,7 @@ export const messages = pgTable(
       table.coupleId,
       table.clientMsgId,
     ),
+    index("messages_couple_cursor_idx").on(table.coupleId, table.createdAt, table.id),
   ],
 );
 
@@ -728,6 +731,7 @@ export const subscriptions = pgTable("subscriptions", {
     withTimezone: true,
   }).notNull(),
   cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  lastWebhookAt: timestamp("last_webhook_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

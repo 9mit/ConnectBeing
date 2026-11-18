@@ -1,8 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    serverComponentsExternalPackages: ["onnxruntime-node", "sharp"],
-  },
+  // Keep redirects on the incoming authority (Next normalizes loopback hosts).
+  skipMiddlewareUrlNormalize: true,
+  serverExternalPackages: ["onnxruntime-node", "sharp"],
   webpack: (config, { isServer }) => {
     if (isServer) {
       config.externals = config.externals || [];

@@ -4,10 +4,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { redis } from "@/lib/redis";
 import { applyCookies } from "@/lib/response-cookies";
 import { registerSchema } from "@/lib/validations";
+import { AppError } from "@/lib/errors";
+import { isSameOriginRequest } from "@/lib/request-origin";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return NextResponse.json({ ok: false, error: { message: "Invalid request origin." } }, { status: 403 });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -77,32 +80,6 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    let createdViaAdmin = false;
-
-    // Pre-confirm via admin when service role key is configured.
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      try {
-        const { createAdminClient } = await import("@/lib/supabase/admin");
-        const admin = createAdminClient();
-        const { error: adminErr } = await admin.auth.admin.createUser({
-          email,
-          password: parsed.data.password,
-          email_confirm: true,
-          user_metadata: parsed.data.inviteToken
-            ? { pending_invite: parsed.data.inviteToken }
-            : undefined,
-        });
-        if (!adminErr) {
-          createdViaAdmin = true;
-        } else {
-          console.error("[register API] admin createUser:", adminErr.message);
-        }
-      } catch (e) {
-        console.error("[register API] admin signup fallback error:", e);
-      }
-    }
-
-    if (!createdViaAdmin) {
       const { error } = await supabase.auth.signUp({
         email,
         password: parsed.data.password,
@@ -126,7 +103,6 @@ export async function POST(request: NextRequest) {
           { status: 400 },
         );
       }
-    }
 
     if (parsed.data.inviteToken) {
       await redis.set(`pending-invite-email:${email}`, parsed.data.inviteToken, {
@@ -141,6 +117,9 @@ export async function POST(request: NextRequest) {
     applyCookies(response, pendingCookies);
     return response;
   } catch (err: unknown) {
+    if (err instanceof AppError) {
+      return NextResponse.json({ ok: false, error: { code: err.code, message: err.message } }, { status: err.status });
+    }
     console.error("[register API] unexpected error:", err instanceof Error ? err.name : "unknown");
     return NextResponse.json(
       { ok: false, error: { message: "Internal server error. Please try again." } },

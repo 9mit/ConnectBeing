@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition, useRef } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck, Sparkles, MessageCircle, Film, Calendar, Trophy, Check, ArrowRight } from "lucide-react";
 
@@ -51,7 +55,7 @@ export function NotificationsPanel({
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(!initialNotifications);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   const { nudgePartner, nudgePending, activeNotification } = usePresence();
   const [nudgeMsg, setNudgeMsg] = useState<string | null>(null);
@@ -67,7 +71,7 @@ export function NotificationsPanel({
   }, []);
 
   async function loadData() {
-    const res = await listNotificationsAction();
+    const res = await clientAction(() => listNotificationsAction());
     if (!isMountedRef.current) return;
     if (res.ok) {
       setNotifications(res.data.notifications);
@@ -111,9 +115,9 @@ export function NotificationsPanel({
 
   function handleMarkRead(id?: string) {
     if (id) setMarkingId(id);
-    startTransition(async () => {
+    runTask(async () => {
       try {
-        const res = await markNotificationReadAction(id);
+        const res = await clientAction(() => markNotificationReadAction(id));
         if (res.ok) {
           await loadData();
         }

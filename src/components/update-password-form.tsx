@@ -1,6 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useState } from "react";
 
 import { updatePasswordAction } from "@/actions/auth";
 import { updatePasswordSchema } from "@/lib/validations";
@@ -8,7 +12,7 @@ import { updatePasswordSchema } from "@/lib/validations";
 export function UpdatePasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -27,10 +31,10 @@ export function UpdatePasswordForm() {
       return;
     }
 
-    startTransition(async () => {
-      const result = await updatePasswordAction({
+    runTask(async () => {
+      const result = await clientAction(() => updatePasswordAction({
         password: parsed.data.password,
-      });
+      }));
 
       if (!result.ok) {
         setError(result.error.message);

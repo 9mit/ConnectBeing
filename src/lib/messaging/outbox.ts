@@ -7,6 +7,7 @@ const VERSION = 1;
 export type OutboxItem = {
   clientMsgId: string;
   coupleId: string;
+  senderId?: string;
   content: string;
   createdAt: number;
   attempts: number;
@@ -39,6 +40,7 @@ export async function outboxPut(item: OutboxItem): Promise<void> {
       db.close();
       reject(tx.error);
     };
+    tx.onabort = tx.onerror;
   });
 }
 
@@ -55,10 +57,11 @@ export async function outboxDelete(clientMsgId: string): Promise<void> {
       db.close();
       reject(tx.error);
     };
+    tx.onabort = tx.onerror;
   });
 }
 
-export async function outboxList(coupleId: string): Promise<OutboxItem[]> {
+export async function outboxList(coupleId: string, senderId: string): Promise<OutboxItem[]> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, "readonly");
@@ -66,7 +69,7 @@ export async function outboxList(coupleId: string): Promise<OutboxItem[]> {
     req.onsuccess = () => {
       db.close();
       const all = (req.result as OutboxItem[]).filter(
-        (x) => x.coupleId === coupleId,
+        (x) => x.coupleId === coupleId && x.senderId === senderId,
       );
       resolve(all.sort((a, b) => a.createdAt - b.createdAt));
     };

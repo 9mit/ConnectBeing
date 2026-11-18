@@ -1,14 +1,15 @@
 import { Redis } from "@upstash/redis";
 
 import { isProductionRuntime } from "@/lib/runtime";
+import { RATE_LIMIT_SCRIPT } from "@/lib/rate-limit-script";
 
-class MockRedis {
+export class MockRedis {
   private store = new Map<string, unknown>();
   private expiries = new Map<string, number>();
 
   private isExpired(key: string): boolean {
     const exp = this.expiries.get(key);
-    if (exp && Date.now() > exp) {
+    if (exp !== undefined && Date.now() >= exp) {
       this.store.delete(key);
       this.expiries.delete(key);
       return true;
@@ -72,8 +73,39 @@ class MockRedis {
     return Math.max(0, Math.floor((exp - Date.now()) / 1000));
   }
 
-  async eval() {
-    return 1;
+  async eval(script: string, keys: string[], args: number[]) {
+    if (script !== RATE_LIMIT_SCRIPT) throw new Error("Unsupported mock Redis script");
+    const key = keys[0];
+    this.isExpired(key);
+    const count = Number(this.store.get(key) ?? 0) + 1;
+    this.store.set(key, count);
+    if (!this.expiries.has(key)) this.expiries.set(key, Date.now() + args[0] * 1000);
+    return count;
+  }
+
+  async hincrby(key: string, field: string, increment: number) {
+    this.isExpired(key);
+    const hash = (this.store.get(key) ?? {}) as Record<string, number>;
+    const value = Number(hash[field] ?? 0) + increment;
+    hash[field] = value;
+    this.store.set(key, hash);
+    return value;
+  }
+
+  async lpush(key: string, ...values: unknown[]) {
+    this.isExpired(key);
+    const list = (this.store.get(key) ?? []) as unknown[];
+    list.unshift(...values.reverse());
+    this.store.set(key, list);
+    return list.length;
+  }
+
+  async lrange<T = unknown>(key: string, start: number, end: number): Promise<T[]> {
+    this.isExpired(key);
+    const list = (this.store.get(key) ?? []) as T[];
+    const from = start < 0 ? Math.max(0, list.length + start) : start;
+    const to = end < 0 ? list.length + end : end;
+    return list.slice(from, to + 1);
   }
 
   async hgetall<T = Record<string, unknown>>(key: string): Promise<T | null> {

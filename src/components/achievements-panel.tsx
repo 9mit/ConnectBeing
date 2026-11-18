@@ -1,5 +1,7 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Sparkles, Lock } from "lucide-react";
@@ -55,7 +57,7 @@ export function AchievementsPanel({
   const [loading, setLoading] = useState(!initialData);
 
   async function loadData() {
-    const res = await listAchievementsAction();
+    const res = await clientAction(() => listAchievementsAction());
     if (res.ok) {
       setItems(res.data.items);
       setUnlockedCount(res.data.unlockedCount);

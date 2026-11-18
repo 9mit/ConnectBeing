@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { AUTH_COOKIE_NAME } from "@/lib/session";
+import { getRequestOrigin, isSameOriginRequest } from "@/lib/request-origin";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,8 @@ async function clearSupabaseSession(
 
 /** Form posts from AppShell — redirect to login after clearing sessions. */
 export async function POST(request: NextRequest) {
-  const response = NextResponse.redirect(new URL("/login?logout=1", request.url), 303);
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  const response = NextResponse.redirect(new URL("/login?logout=1", getRequestOrigin(request)), 303);
   response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
   clearAppSession(response);
   await clearSupabaseSession(request, response);
@@ -53,7 +55,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  const response = NextResponse.redirect(new URL("/login?logout=1", request.url));
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  const response = NextResponse.redirect(new URL("/login?logout=1", getRequestOrigin(request)));
   response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
   clearAppSession(response);
   await clearSupabaseSession(request, response);

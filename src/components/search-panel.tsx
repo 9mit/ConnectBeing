@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { Search, Camera, Film, Calendar, Clock, ArrowRight, Sparkles } from "lucide-react";
 
 import { searchCoupleDataAction, type SearchResultItemDTO } from "@/actions/search";
+import { useDebouncedSearch } from "@/lib/use-debounced-search";
 import { formatDateMedium } from "@/lib/date";
 
 const CATEGORIES = [
@@ -33,29 +36,18 @@ function getCategoryIcon(cat: string) {
 export function SearchPanel() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<"all" | "memories" | "movies" | "calendar" | "capsules">("all");
-  const [results, setResults] = useState<SearchResultItemDTO[]>([]);
-  const [searched, setSearched] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const search = useCallback(async (value: string) => {
+    const response = await clientAction(() => searchCoupleDataAction({ query: value, category }));
+    return response;
+  }, [category]);
+  const { result, pending, error: networkError, run } = useDebouncedSearch(query, search);
+  const results: SearchResultItemDTO[] = result?.ok ? result.data.results : [];
+  const searched = Boolean(result?.ok);
+  const error = networkError || (result && !result.ok ? result.error.message : null);
 
-  function handleSearch(e?: React.FormEvent) {
-    if (e) e.preventDefault();
-    if (!query.trim()) return;
-
-    startTransition(async () => {
-      setError(null);
-      const res = await searchCoupleDataAction({
-        query: query.trim(),
-        category,
-      });
-
-      if (res.ok) {
-        setResults(res.data.results);
-        setSearched(true);
-      } else {
-        setError(res.error.message);
-      }
-    });
+  function handleSearch(e: React.FormEvent) {
+    e.preventDefault();
+    run();
   }
 
   return (
@@ -79,7 +71,9 @@ export function SearchPanel() {
           <div className="relative flex-1">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-amber-400/70" />
             <input
-              type="text"
+              type="search"
+              aria-label="Search your shared memories"
+              maxLength={100}
               required
               placeholder="Search by keyword, movie title, caption, or place…"
               value={query}
@@ -102,18 +96,8 @@ export function SearchPanel() {
             <button
               key={c.value}
               type="button"
-              onClick={() => {
-                setCategory(c.value);
-                if (query.trim()) {
-                  startTransition(async () => {
-                    const res = await searchCoupleDataAction({
-                      query: query.trim(),
-                      category: c.value,
-                    });
-                    if (res.ok) setResults(res.data.results);
-                  });
-                }
-              }}
+              onClick={() => setCategory(c.value)}
+              aria-pressed={category === c.value}
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase transition-all whitespace-nowrap ${
                 category === c.value
                   ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-[0_0_12px_rgba(212,175,55,0.2)]"
@@ -127,14 +111,14 @@ export function SearchPanel() {
       </div>
 
       {error && (
-        <p className="text-sm font-semibold text-red-300 bg-red-950/70 border border-red-500/30 px-4 py-2.5 rounded-xl text-center">
+        <p role="alert" className="text-sm font-semibold text-red-300 bg-red-950/70 border border-red-500/30 px-4 py-2.5 rounded-xl text-center">
           {error}
         </p>
       )}
 
       {/* Results Section */}
       {searched && (
-        <section className="space-y-4">
+        <section aria-live="polite" aria-busy={pending} className="space-y-4">
           <h2 className="text-sm font-bold text-white font-display tracking-wider uppercase flex items-center justify-between border-b border-amber-500/20 pb-2">
             <span>Results Found ({results.length})</span>
             <span className="text-xs text-slate-400 capitalize">Category: {category}</span>

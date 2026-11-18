@@ -1,5 +1,7 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Trash2, X } from "lucide-react";
@@ -163,7 +165,7 @@ export function DoodleClient({
   const handleConfirmClear = async () => {
     setIsClearing(true);
     try {
-      await clearDoodleCanvasAction({ confirmed: true });
+      await clientAction(() => clearDoodleCanvasAction({ confirmed: true }));
       strokesRef.current = [];
       setStrokes([]);
       setRedoStack([]);

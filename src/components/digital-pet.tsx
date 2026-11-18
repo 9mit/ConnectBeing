@@ -1,7 +1,11 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
 import { motion } from "framer-motion";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { Sparkles, Edit2, Check } from "lucide-react";
 
 import { getPetStateAction, renamePetAction } from "@/actions/pet";
@@ -41,16 +45,16 @@ export function DigitalPet({
   const [isEditingName, setIsEditingName] = useState(false);
   const [moodNote, setMoodNote] = useState(initialPet?.moodNote ?? "");
   const [petInteracted, setPetInteracted] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setMoodNote(message));
 
   async function refresh() {
-    const result = await getPetStateAction();
+    const result = await clientAction(() => getPetStateAction());
     if (result.ok) {
       setPetName(result.data.petName);
       setPetState(result.data.petState);
       setScore(result.data.score);
       setMoodNote(result.data.moodNote);
-    }
+    } else setMoodNote(result.error.message);
   }
 
   useEffect(() => {
@@ -142,8 +146,8 @@ export function DigitalPet({
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!nameInput.trim()) return;
-                startTransition(async () => {
-                  const result = await renamePetAction({ petName: nameInput });
+                runTask(async () => {
+                  const result = await clientAction(() => renamePetAction({ petName: nameInput }));
                   if (result.ok) {
                     setPetName(result.data.petName);
                     setIsEditingName(false);

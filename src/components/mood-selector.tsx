@@ -1,8 +1,12 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
 import { createClient } from "@/lib/supabase/client";
 import { motion } from "framer-motion";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 
 import { getCurrentMoodsAction, setMoodAction } from "@/actions/mood";
 import { authorizeRealtimeTopicAction } from "@/actions/realtime-auth";
@@ -25,11 +29,11 @@ export function MoodSelector({
   const [mine, setMine] = useState<string | null>(initialMoods?.mine ?? null);
   const [partner, setPartner] = useState<string | null>(initialMoods?.partner ?? null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   useEffect(() => {
     if (!initialMoods) {
-      void getCurrentMoodsAction().then((r) => {
+      void clientAction(() => getCurrentMoodsAction()).then((r) => {
         if (r.ok) {
           setMine(r.data.mine?.mood ?? null);
           setPartner(r.data.partner?.mood ?? null);
@@ -48,9 +52,9 @@ export function MoodSelector({
     }
 
     const topic = `couple:${coupleId}:moods`;
-    const channel = supabase.channel(topic);
+    const channel = supabase.channel(topic, { config: { private: true } });
 
-    void authorizeRealtimeTopicAction(topic).then((auth) => {
+    void clientAction(() => authorizeRealtimeTopicAction(topic)).then((auth) => {
       if (disposed || !auth.ok) return;
       channel
         .on(
@@ -62,7 +66,7 @@ export function MoodSelector({
             filter: `couple_id=eq.${coupleId}`,
           },
           () => {
-            void getCurrentMoodsAction().then((r) => {
+            void clientAction(() => getCurrentMoodsAction()).then((r) => {
               if (r.ok) {
                 setMine(r.data.mine?.mood ?? null);
                 setPartner(r.data.partner?.mood ?? null);
@@ -89,8 +93,8 @@ export function MoodSelector({
             whileTap={{ scale: 0.95 }}
             disabled={pending}
             onClick={() => {
-              startTransition(async () => {
-                const res = await setMoodAction({ mood: m.value });
+              runTask(async () => {
+                const res = await clientAction(() => setMoodAction({ mood: m.value }));
                 if (!res.ok) {
                   setError(res.error.message);
                   return;

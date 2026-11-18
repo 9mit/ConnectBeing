@@ -174,6 +174,7 @@ export async function requestCoupleDataDeletionAction(): Promise<
         .set({
           status: "dissolved",
           dissolvedAt: new Date(),
+          deletionRequestedAt: new Date(),
         })
         .where(eq(couples.id, couple.id));
 

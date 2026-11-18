@@ -1,5 +1,7 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { BRAND } from "@/lib/brand";
 import {
@@ -286,7 +288,7 @@ export function VirtualRoom({
     void (async () => {
       try {
         const pair = await loadOrCreatePrivateKey(userId);
-        const partner = await getPartnerE2eePublicKeyAction();
+        const partner = await clientAction(() => getPartnerE2eePublicKeyAction());
         if (partner.ok && partner.data.publicKey && coupleId) {
           const { importPublicKey } = await import("@/lib/crypto/e2ee");
           const partnerKey = await importPublicKey(partner.data.publicKey);
@@ -307,8 +309,8 @@ export function VirtualRoom({
 
   // Join session participant record & load initial chat (decrypting where needed)
   useEffect(() => {
-    void joinWatchSessionAction(sessionId);
-    void getWatchMessagesAction(sessionId).then(async (res) => {
+    void clientAction(() => joinWatchSessionAction(sessionId));
+    void clientAction(() => getWatchMessagesAction(sessionId)).then(async (res) => {
       if (res.ok) {
         const decrypted = await Promise.all(
           res.data.map(async (m) => ({
@@ -887,7 +889,7 @@ export function VirtualRoom({
     const topic = `room-chat:${sessionId}`;
     const channel = supabase
       .channel(topic, {
-        config: { broadcast: { self: false } },
+        config: { private: true, broadcast: { self: false } },
       })
       .on("broadcast", { event: "theater:reaction" }, ({ payload }: { payload: any }) => {
         if (payload.userId === userId) return;
@@ -981,7 +983,7 @@ export function VirtualRoom({
       );
     };
 
-    void authorizeRealtimeTopicAction(topic).then((auth) => {
+    void clientAction(() => authorizeRealtimeTopicAction(topic)).then((auth) => {
       if (disposed || !auth.ok) return;
       channel.subscribe();
     });
@@ -1069,11 +1071,11 @@ export function VirtualRoom({
       });
 
       // Persist ciphertext to database
-      void sendWatchMessageAction({
+      void clientAction(() => sendWatchMessageAction({
         sessionId,
         content: cipher,
         playbackPosition: pos,
-      }).then((res) => {
+      })).then((res) => {
         if (res.ok && res.data.id) {
           setMessages((prev) =>
             prev.map((m) => (m.id === tempId ? { ...m, id: res.data.id } : m)),
@@ -1163,7 +1165,7 @@ export function VirtualRoom({
       /* ignore */
     }
     try {
-      void leaveWatchSessionAction(sessionId, positionSeconds);
+      void clientAction(() => leaveWatchSessionAction(sessionId, positionSeconds));
     } catch {
       /* ignore */
     }
@@ -1192,7 +1194,7 @@ export function VirtualRoom({
     cleanupMediaAndFullscreen();
 
     try {
-      await leaveWatchSessionAction(sessionId, positionSeconds);
+      await clientAction(() => leaveWatchSessionAction(sessionId, positionSeconds));
     } catch (err) {
       console.error("[VirtualRoom] leaveWatchSessionAction error:", err);
     }
@@ -1223,7 +1225,7 @@ export function VirtualRoom({
 
     let destination = "/together";
     try {
-      const res = await finishWatchSessionAction(sessionId, positionSeconds);
+      const res = await clientAction(() => finishWatchSessionAction(sessionId, positionSeconds));
       if (res.ok) {
         destination = `/together/memory/${sessionId}`;
       }

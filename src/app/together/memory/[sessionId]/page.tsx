@@ -19,8 +19,9 @@ export const metadata = {
 export default async function MovieMemoryPage({
   params,
 }: {
-  params: { sessionId: string };
+  params: Promise<{ sessionId: string }>;
 }) {
+  const routeParams = await params;
   let user, couple;
   try {
     const auth = await requireActiveCouple();
@@ -33,7 +34,7 @@ export default async function MovieMemoryPage({
   const now = new Date();
   const memory = await db.query.movieMemories.findFirst({
     where: and(
-      eq(movieMemories.sessionId, params.sessionId),
+      eq(movieMemories.sessionId, routeParams.sessionId),
       eq(movieMemories.coupleId, couple.id),
     ),
   });

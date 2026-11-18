@@ -18,9 +18,10 @@ export const dynamic = "force-dynamic";
 export default async function InviteTokenPage({
   params,
 }: {
-  params: { token: string };
+  params: Promise<{ token: string }>;
 }) {
-  const token = params.token;
+  const routeParams = await params;
+  const token = routeParams.token;
 
   // Authoritative server-side identity & couple resolution
   const ctx = await getAuthenticatedUserContext();

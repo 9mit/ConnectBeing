@@ -48,6 +48,7 @@ export type AuthPayload = {
   userId: string;
   supabaseAuthId: string;
   email: string;
+  sessionVersion?: number;
   exp?: number;
 };
 
@@ -58,6 +59,7 @@ export async function createAuthToken(
     userId: payload.userId,
     supabaseAuthId: payload.supabaseAuthId,
     email: payload.email,
+    sessionVersion: payload.sessionVersion ?? 0,
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -69,12 +71,17 @@ export async function verifyAuthToken(
   token: string,
 ): Promise<AuthPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getSecretKey());
+    const { payload } = await jwtVerify(token, getSecretKey(), {
+      algorithms: ["HS256"],
+      requiredClaims: ["exp", "iat"],
+    });
     const userId = typeof payload.userId === "string" ? payload.userId.trim() : "";
     const supabaseAuthId = typeof payload.supabaseAuthId === "string" ? payload.supabaseAuthId.trim() : "";
     const email = typeof payload.email === "string" ? payload.email.trim() : "";
 
-    if (!userId || !supabaseAuthId || !email) {
+    const sessionVersion = payload.sessionVersion ?? 0;
+    if (!userId || !supabaseAuthId || !email ||
+      typeof sessionVersion !== "number" || !Number.isSafeInteger(sessionVersion) || sessionVersion < 0) {
       return null;
     }
 
@@ -82,6 +89,7 @@ export async function verifyAuthToken(
       userId,
       supabaseAuthId,
       email,
+      sessionVersion,
       exp: typeof payload.exp === "number" ? payload.exp : undefined,
     };
   } catch (error) {

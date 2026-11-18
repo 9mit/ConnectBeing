@@ -1,153 +1,80 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { validateWebhookSignature } from "razorpay/dist/utils/razorpay-utils";
 
 import { db } from "@/db";
 import { subscriptions, users } from "@/db/schema";
-import { createId } from "@/lib/ids";
+import { razorpayWebhookSchema, subscriptionTierForStatus, verifyWebhookSignature } from "@/lib/webhook";
 
 export const runtime = "nodejs";
 
-type SubEntity = {
-  id: string;
-  plan_id: string;
-  status: string;
-  current_start?: number;
-  current_end?: number;
-  notes?: Record<string, string>;
-};
-
-type RazorpayWebhook = {
-  event: string;
-  payload: {
-    subscription?: { entity: SubEntity };
-    payment?: {
-      entity: { id: string; status: string; notes?: Record<string, string> };
-    };
-  };
-};
-
-async function upsertPremium(sub: SubEntity, userId: string) {
-  const periodStart = sub.current_start
-    ? new Date(sub.current_start * 1000)
-    : new Date();
-  const periodEnd = sub.current_end
-    ? new Date(sub.current_end * 1000)
-    : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-
-  const active =
-    sub.status === "active" ||
-    sub.status === "authenticated" ||
-    sub.status === "charged";
-
-  await db
-    .insert(subscriptions)
-    .values({
-      id: createId(),
-      userId,
-      razorpaySubscriptionId: sub.id,
-      razorpayPlanId: sub.plan_id,
-      tier: active ? "premium" : "free",
-      status: sub.status,
-      currentPeriodStart: periodStart,
-      currentPeriodEnd: periodEnd,
-      cancelAtPeriodEnd: false,
-    })
-    .onConflictDoUpdate({
-      target: subscriptions.userId,
-      set: {
-        razorpaySubscriptionId: sub.id,
-        razorpayPlanId: sub.plan_id,
-        tier: active ? "premium" : "free",
-        status: sub.status,
-        currentPeriodStart: periodStart,
-        currentPeriodEnd: periodEnd,
-        updatedAt: new Date(),
-      },
-    });
-
-  await db
-    .update(users)
-    .set({
-      subscriptionTier: active ? "premium" : "free",
-      updatedAt: new Date(),
-    })
-    .where(eq(users.id, userId));
-}
+const EVENTS = new Set([
+  "subscription.activated", "subscription.charged", "subscription.pending",
+  "subscription.halted", "subscription.cancelled", "subscription.completed",
+  "subscription.paused", "subscription.resumed",
+]);
 
 export async function POST(req: Request) {
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
   if (!secret) {
-    return NextResponse.json(
-      { error: "Webhook secret not configured" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Webhook service unavailable" }, { status: 503 });
   }
 
   const rawBody = await req.text();
-  const signature = req.headers.get("x-razorpay-signature");
-  if (!signature) {
-    return NextResponse.json({ error: "Missing signature" }, { status: 400 });
-  }
-
-  try {
-    validateWebhookSignature(rawBody, signature, secret);
-  } catch {
+  const signature = req.headers.get("x-razorpay-signature") ?? "";
+  if (!verifyWebhookSignature(rawBody, signature, secret)) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  let body: RazorpayWebhook;
+  let payload: unknown;
   try {
-    body = JSON.parse(rawBody) as RazorpayWebhook;
+    payload = JSON.parse(rawBody);
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
   }
-  const sub = body.payload.subscription?.entity;
-  const userId =
-    sub?.notes?.userId ?? body.payload.payment?.entity.notes?.userId;
+  const parsed = razorpayWebhookSchema.safeParse(payload);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid webhook payload" }, { status: 400 });
+  }
 
-  if (!sub || !userId) {
+  const sub = parsed.data.payload.subscription?.entity;
+  if (!EVENTS.has(parsed.data.event) || !sub) {
     return NextResponse.json({ ok: true, skipped: true });
   }
 
-  const user = await db.query.users.findFirst({ where: eq(users.id, userId) });
-  if (!user) {
-    return NextResponse.json({ ok: true, skipped: true });
+  try {
+    const result = await db.transaction(async (tx) => {
+      // Resolve ownership from our subscription record, never provider notes.
+      const [existing] = await tx.select().from(subscriptions)
+        .where(eq(subscriptions.razorpaySubscriptionId, sub.id)).for("update");
+      if (!existing) return "unknown";
+
+      const eventAt = new Date(parsed.data.created_at * 1000);
+      if (existing.lastWebhookAt && existing.lastWebhookAt > eventAt) return "stale";
+      // Provider timestamps have second precision. Terminal subscriptions cannot
+      // be reactivated by a delayed activation callback from the same second.
+      if (["cancelled", "completed", "expired"].includes(existing.status) &&
+          sub.status !== existing.status) return "stale";
+      // Replayed events assign the same state, making retries idempotent.
+      const tier = subscriptionTierForStatus(sub.status);
+      await tx.update(subscriptions).set({
+        tier,
+        status: sub.status,
+        ...(sub.current_start != null ? { currentPeriodStart: new Date(sub.current_start * 1000) } : {}),
+        ...(sub.current_end != null ? { currentPeriodEnd: new Date(sub.current_end * 1000) } : {}),
+        lastWebhookAt: eventAt,
+        updatedAt: new Date(),
+      }).where(eq(subscriptions.id, existing.id));
+      await tx.update(users).set({ subscriptionTier: tier, updatedAt: new Date() })
+        .where(eq(users.id, existing.userId));
+      return "updated";
+    });
+    // A callback can precede the subscription insert; ask the provider to retry.
+    if (result === "unknown") {
+      return NextResponse.json({ error: "Subscription not available" }, { status: 503 });
+    }
+    return NextResponse.json({ ok: true });
+  } catch {
+    console.error("[razorpay-webhook] subscription update failed");
+    return NextResponse.json({ error: "Unable to process webhook" }, { status: 503 });
   }
-
-  const existingSub = await db.query.subscriptions.findFirst({
-    where: eq(subscriptions.razorpaySubscriptionId, sub.id),
-  });
-  if (existingSub && existingSub.userId !== userId) {
-    return NextResponse.json({ error: "Subscription user mismatch" }, { status: 400 });
-  }
-
-  const targetUserId = existingSub?.userId ?? userId;
-
-  switch (body.event) {
-    case "subscription.activated":
-    case "subscription.charged":
-    case "subscription.pending":
-      await upsertPremium(sub, targetUserId);
-      break;
-    case "subscription.cancelled":
-    case "payment.failed":
-      await db
-        .update(subscriptions)
-        .set({
-          tier: "free",
-          status: sub.status,
-          updatedAt: new Date(),
-        })
-        .where(eq(subscriptions.razorpaySubscriptionId, sub.id));
-      await db
-        .update(users)
-        .set({ subscriptionTier: "free", updatedAt: new Date() })
-        .where(eq(users.id, targetUserId));
-      break;
-    default:
-      break;
-  }
-
-  return NextResponse.json({ ok: true });
 }

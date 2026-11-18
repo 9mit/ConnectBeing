@@ -1,48 +1,27 @@
-const CACHE = "soulnest-shell-v1";
-const SHELL = ["/", "/login", "/register", "/manifest.webmanifest", "/icons/icon.svg"];
+const CACHE = "soulnest-static-v2";
+const ASSETS = ["/manifest.webmanifest", "/icons/icon.svg"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(SHELL)).catch(() => undefined),
-  );
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).catch(() => undefined));
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))),
-      )
-      .then(() => self.clients.claim()),
-  );
+  event.waitUntil(caches.keys().then(keys => Promise.all(
+    keys.filter(key => key.startsWith("soulnest-") && key !== CACHE).map(key => caches.delete(key)),
+  )).then(() => self.clients.claim()));
 });
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  if (event.request.method !== "GET") return;
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
-  if (url.pathname.startsWith("/_next/")) return;
-  if (url.pathname.includes("storage") || url.pathname.includes("media")) return;
-
-  // Only cache designated static public shell pages, never private dynamic pages
-  const isShell = SHELL.includes(url.pathname);
-  if (!isShell) return;
-
-  // Network-first so deploys never pair old HTML with new hashed chunks.
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          void caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-        }
-        return response;
-      })
-      .catch(() =>
-        caches.match(event.request).then((cached) => cached || Response.error()),
-      ),
-  );
+  // Auth redirects, HTML and RSC responses must never enter a shared browser cache.
+  if (event.request.method !== "GET" || url.origin !== self.location.origin ||
+      !ASSETS.includes(url.pathname) || url.search || event.request.headers.has("RSC")) return;
+  event.respondWith(fetch(event.request).then(response => {
+    if (response.ok && !response.redirected) {
+      const copy = response.clone();
+      event.waitUntil(caches.open(CACHE).then(cache => cache.put(event.request, copy)).catch(() => undefined));
+    }
+    return response;
+  }).catch(() => caches.match(event.request).then(cached => cached || Response.error())));
 });

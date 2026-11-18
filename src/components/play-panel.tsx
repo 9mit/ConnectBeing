@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useEffect, useState } from "react";
 
 import { listAchievementsAction } from "@/actions/achievements";
 import { listChallengesAction } from "@/actions/challenges";
@@ -32,12 +36,12 @@ export function PlayPanel({
   const [dueAt, setDueAt] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [completingId, setCompletingId] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   function refresh() {
-    void listAchievementsAction().then(setAchievements);
-    void listChallengesAction().then(setChallenges);
-    void listRemindersAction().then(setReminders);
+    void clientAction(() => listAchievementsAction()).then(setAchievements);
+    void clientAction(() => listChallengesAction()).then(setChallenges);
+    void clientAction(() => listRemindersAction()).then(setReminders);
   }
 
   useEffect(() => {
@@ -162,11 +166,11 @@ export function PlayPanel({
               setError("Please select a valid date and time for the reminder.");
               return;
             }
-            startTransition(async () => {
-              const res = await createReminderAction({
+            runTask(async () => {
+              const res = await clientAction(() => createReminderAction({
                 title: title.trim(),
                 dueAt: parsedDue.toISOString(),
-              });
+              }));
               if (!res.ok) setError(res.error.message);
               else {
                 setTitle("");
@@ -221,9 +225,9 @@ export function PlayPanel({
                     className="text-xs font-bold uppercase tracking-wider text-amber-300 hover:text-amber-100 transition-colors disabled:opacity-50"
                     onClick={() => {
                       setCompletingId(r.id);
-                      startTransition(async () => {
+                      runTask(async () => {
                         try {
-                          await completeReminderAction({ id: r.id });
+                          await clientAction(() => completeReminderAction({ id: r.id }));
                           refresh();
                         } finally {
                           setCompletingId(null);

@@ -110,13 +110,15 @@ export async function registerDeviceAction(
 
     const now = new Date();
     if (existing) {
+      if (existing.revokedAt) {
+        throw new AppError("FORBIDDEN", "This device has been revoked. Register a new device to continue.", 403);
+      }
       await db
         .update(userDevices)
         .set({
           deviceName: parsed.deviceName,
           publicKey: parsed.publicKey,
           lastSeenAt: now,
-          revokedAt: null, // Re-activate if re-enrolled
         })
         .where(eq(userDevices.id, existing.id));
     } else {

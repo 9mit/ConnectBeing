@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Heart, Calendar, Edit2, Save, X } from "lucide-react";
 
@@ -37,10 +41,10 @@ export function ProfilePanel({
     initialData?.anniversaryDate ? new Date(initialData.anniversaryDate).toISOString().slice(0, 10) : ""
   );
 
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   async function loadData() {
-    const res = await getCoupleProfilesAction();
+    const res = await clientAction(() => getCoupleProfilesAction());
     if (res.ok) {
       setData(res.data);
       setName(res.data.me.name);
@@ -67,16 +71,16 @@ export function ProfilePanel({
 
   function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
-    startTransition(async () => {
+    runTask(async () => {
       setError(null);
-      const res = await updateProfileAction({
+      const res = await clientAction(() => updateProfileAction({
         name,
         selfDescription: selfDesc,
         partnerExpectation: partnerExpect,
         hobbies: hobbiesStr.split(",").map((s) => s.trim()).filter(Boolean),
         loveLanguages: loveLangStr.split(",").map((s) => s.trim()).filter(Boolean),
         avatarUrl: avatarUrl || undefined,
-      });
+      }));
 
       if (res.ok) {
         setEditingProfile(false);
@@ -99,11 +103,11 @@ export function ProfilePanel({
       return;
     }
 
-    startTransition(async () => {
+    runTask(async () => {
       setError(null);
-      const res = await updateAnniversaryAction({
+      const res = await clientAction(() => updateAnniversaryAction({
         anniversaryDate: parsedDate.toISOString(),
-      });
+      }));
 
       if (res.ok) {
         setEditingAnniversary(false);

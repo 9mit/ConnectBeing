@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { messages, onboardingProfiles } from "@/db/schema";
@@ -16,23 +16,16 @@ import { AppError } from "@/lib/errors";
 import { rateLimitOrThrow } from "@/lib/security";
 import { sendMessageSchema } from "@/lib/validations";
 import { z } from "zod";
+import { encodeMessageCursor, messageCursorSchema, parseMessageCursor } from "@/lib/messaging/cursor";
 
 const getMessagesSchema = z.object({
-  cursor: z
-    .string()
-    .optional()
-    .refine((v) => !v || !isNaN(new Date(v).getTime()), {
-      message: "Invalid cursor date.",
-    }),
+  cursor: messageCursorSchema.optional(),
   limit: z.coerce.number().int().min(1).max(50).optional(),
 });
 
 const syncSinceSchema = z.object({
-  since: z
-    .string()
-    .refine((v) => !isNaN(new Date(v).getTime()), {
-      message: "Invalid since date.",
-    }),
+  since: messageCursorSchema,
+  afterId: z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
@@ -159,6 +152,7 @@ export async function getMessagesAction(input?: {
   ActionResult<{
     messages: ChatMessageDTO[];
     nextCursor: string | null;
+    latestCursor: string | null;
   }>
 > {
   try {
@@ -166,27 +160,33 @@ export async function getMessagesAction(input?: {
     const { couple } = await requireActiveCouple();
     await requireCoupleVerified(couple);
     const limit = parsed.limit ?? 50;
+    const cursor = parsed.cursor ? parseMessageCursor(parsed.cursor) : null;
 
     const rows = await db.query.messages.findMany({
-      where: parsed.cursor
+      where: cursor
         ? and(
             eq(messages.coupleId, couple.id),
-            lt(messages.createdAt, new Date(parsed.cursor)),
+            or(
+              sql`${messages.createdAt} < ${cursor.timestamp}::timestamptz`,
+              cursor.id ? and(sql`${messages.createdAt} = ${cursor.timestamp}::timestamptz`, lt(messages.id, cursor.id)) : undefined,
+            ),
           )
         : eq(messages.coupleId, couple.id),
-      orderBy: [desc(messages.createdAt)],
+      orderBy: [desc(messages.createdAt), desc(messages.id)],
+      extras: { cursorTimestamp: sql<string>`${messages.createdAt}::text`.as("cursor_timestamp") },
       limit: limit + 1,
     });
 
     const hasMore = rows.length > limit;
     const page = hasMore ? rows.slice(0, limit) : rows;
     const nextCursor = hasMore
-      ? page[page.length - 1]?.createdAt.toISOString() ?? null
+      ? encodeMessageCursor(page[page.length - 1].cursorTimestamp, page[page.length - 1].id)
       : null;
 
     return ok({
       messages: page.map(toDto),
       nextCursor,
+      latestCursor: page[0] ? encodeMessageCursor(page[0].cursorTimestamp, page[0].id) : null,
     });
   } catch (e) {
     return fail(e);
@@ -209,14 +209,19 @@ export async function syncMessagesSinceAction(
     const { couple } = await requireActiveCouple();
     await requireCoupleVerified(couple);
     const limit = parsed.limit ?? 100;
-    const sinceDate = new Date(parsed.since);
+    const cursor = parseMessageCursor(parsed.since)!;
+    const afterId = cursor.id ?? parsed.afterId;
 
     const rows = await db.query.messages.findMany({
       where: and(
         eq(messages.coupleId, couple.id),
-        gt(messages.createdAt, sinceDate),
+        or(
+          sql`${messages.createdAt} > ${cursor.timestamp}::timestamptz`,
+          afterId ? and(sql`${messages.createdAt} = ${cursor.timestamp}::timestamptz`, gt(messages.id, afterId)) : undefined,
+        ),
       ),
       orderBy: [asc(messages.createdAt), asc(messages.id)],
+      extras: { cursorTimestamp: sql<string>`${messages.createdAt}::text`.as("cursor_timestamp") },
       limit: limit + 1,
     });
 
@@ -226,7 +231,7 @@ export async function syncMessagesSinceAction(
 
     return ok({
       messages: page.map(toDto),
-      nextSince: last?.createdAt.toISOString() ?? null,
+      nextSince: last?.cursorTimestamp ?? null,
       nextAfterId: last?.id ?? null,
       hasMore,
     });

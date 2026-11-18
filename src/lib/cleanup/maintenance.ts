@@ -29,9 +29,11 @@ export async function purgeExpiredEphemeralMedia(): Promise<{ purged: number }> 
     if (row.storageKey) {
       try {
         const admin = createAdminClient();
-        await admin.storage.from(MEDIA_BUCKET).remove([row.storageKey]);
+        const { error } = await admin.storage.from(MEDIA_BUCKET).remove([row.storageKey]);
+        if (error) continue;
       } catch {
-        // Storage object may already be removed
+        // Keep the key so a transient storage failure can be retried next run.
+        continue;
       }
     }
     await db
@@ -59,7 +61,7 @@ export async function cleanupExpiredVaultRecords(): Promise<{ deleted: number }>
       .delete(movieMemories)
       .where(lte(movieMemories.expiresAt, now));
 
-    const count = typeof (result as any).rowCount === "number" ? (result as any).rowCount : 0;
+    const count = result.count;
     return { deleted: count };
   } catch (err) {
     console.error("[cleanupExpiredVaultRecords] Error:", err);

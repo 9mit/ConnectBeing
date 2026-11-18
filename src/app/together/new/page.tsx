@@ -1,7 +1,11 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, Sparkles, Tv, ShieldCheck, Film, Check, Laptop } from "lucide-react";
 
@@ -16,7 +20,7 @@ import { BRAND } from "@/lib/brand";
 
 export default function NewWatchSessionPage() {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
   const [error, setError] = useState<string | null>(null);
 
   // Discovery search state
@@ -48,7 +52,7 @@ export default function NewWatchSessionPage() {
     }
 
     setIsSearching(true);
-    const res = await searchEntertainmentAction(q);
+    const res = await clientAction(() => searchEntertainmentAction(q));
     setIsSearching(false);
     if (res.ok) {
       setSearchResults(res.data);
@@ -99,8 +103,8 @@ export default function NewWatchSessionPage() {
       invitationMessage: invitationMessageVal || undefined,
     };
 
-    startTransition(async () => {
-      const result = await createWatchSessionAction(payload);
+    runTask(async () => {
+      const result = await clientAction(() => createWatchSessionAction(payload));
       if (!result.ok) {
         setError(result.error.message);
         return;

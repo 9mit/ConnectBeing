@@ -1,5 +1,7 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
 import { motion, Variants } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -101,7 +103,7 @@ export function TogetherClient({ upNextSessions, vaultMemories }: TogetherProps)
     if (!window.confirm(`Delete scheduled night plan for "${title}"?`)) return;
     setDeletingSessionId(sessionId);
     try {
-      const res = await deleteWatchSessionAction(sessionId);
+      const res = await clientAction(() => deleteWatchSessionAction(sessionId));
       if (res.ok) {
         setSessions((prev) => prev.filter((s) => s.id !== sessionId));
       } else {
@@ -118,7 +120,7 @@ export function TogetherClient({ upNextSessions, vaultMemories }: TogetherProps)
     if (!memoryToDelete) return;
     setIsDeletingMemory(true);
     try {
-      const res = await deleteMovieMemoryAction(memoryToDelete.id);
+      const res = await clientAction(() => deleteMovieMemoryAction(memoryToDelete.id));
       if (res.ok) {
         setMemories((prev) => prev.filter((m) => m.id !== memoryToDelete.id));
         setMemoryToDelete(null);

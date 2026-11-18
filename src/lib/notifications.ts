@@ -76,6 +76,7 @@ export async function createPartnerNotification({
           messages: [
             {
               topic: `couple:${coupleId}:presence`,
+              private: true,
               event: "notification",
               payload,
             },

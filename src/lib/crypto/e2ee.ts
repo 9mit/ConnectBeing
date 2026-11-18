@@ -733,14 +733,22 @@ export async function restoreKeyBackupPackage(
   pkg: KeyBackupPackage,
   passphrase: string,
 ): Promise<CryptoKeyPair> {
-  if (pkg.v !== 1 || pkg.kdf !== "PBKDF2-SHA256") {
+  if (!pkg || pkg.v !== 1 || pkg.kdf !== "PBKDF2-SHA256") {
     throw new Error("Unsupported recovery package format.");
+  }
+
+  const iterations = pkg.iter ?? 100000;
+  if (!Number.isSafeInteger(iterations) || iterations < 100000 || iterations > 1000000) {
+    throw new Error("Invalid recovery key derivation parameters.");
   }
 
   const salt = new Uint8Array(b64ToBuf(pkg.salt));
   const iv = new Uint8Array(b64ToBuf(pkg.iv));
+  if (salt.length !== 16 || iv.length !== 12 || pkg.ciphertext.length > 4096) {
+    throw new Error("Invalid recovery package.");
+  }
 
-  const kek = await deriveKekFromPassphrase(passphrase, salt, pkg.iter || 100000);
+  const kek = await deriveKekFromPassphrase(passphrase, salt, iterations);
 
   const pkcs8 = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv },
@@ -756,14 +764,11 @@ export async function restoreKeyBackupPackage(
     ["deriveKey", "deriveBits"],
   );
 
-  // Re-generate or derive public key from private key
-  // Since WebCrypto doesn't export public from private directly in all engines,
-  // we generate a matching pair or derive public key using raw coordinates
-  // In modern WebCrypto, generating a new key pair is standard, but here
-  // we re-import the PKCS8 or export SPKI.
-  // Note: To obtain the public key corresponding to an imported private key,
-  // we can store the public key alongside the escrow or derive it.
-  // In our schema, user_devices stores the public_key alongside device_id!
-  // If restoring an existing device, we can fetch its public key or generate pair.
-  return { privateKey, publicKey: privateKey }; // publicKey can be supplied or imported
+  // Recover the matching public coordinates, without copying private material.
+  const jwk = await crypto.subtle.exportKey("jwk", privateKey);
+  const publicKey = await crypto.subtle.importKey(
+    "jwk", { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, ext: true },
+    { name: "ECDH", namedCurve: "P-256" }, true, [],
+  );
+  return { privateKey, publicKey };
 }

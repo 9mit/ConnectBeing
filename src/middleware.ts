@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { AUTH_COOKIE_NAME, verifyAuthToken } from "@/lib/session";
+import { getRequestOrigin } from "@/lib/request-origin";
 
 const PUBLIC_PATHS = new Set([
   "/",
@@ -89,24 +90,17 @@ export async function middleware(request: NextRequest) {
     });
   }
 
-  // 3. Authenticated user visiting /login or /register (unless explicitly logging out or overriding)
-  const isAuthOverride = searchParams.has("logout") || searchParams.has("force");
-  if (session && (pathname === "/login" || pathname === "/register") && !isAuthOverride) {
-    const redirect = request.nextUrl.clone();
-    redirect.pathname = "/begin";
-    redirect.search = "";
-    return NextResponse.redirect(redirect);
-  }
+  // Auth pages resolve the DB-backed session themselves, including revocation.
 
   // 4. Unauthenticated user accessing protected route
   if (!session && !isPublic(pathname)) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const redirect = request.nextUrl.clone();
-    redirect.pathname = "/login";
-    redirect.searchParams.set("next", pathname);
+    const redirect = new URL("/login", getRequestOrigin(request));
+    redirect.searchParams.set("next", pathname + request.nextUrl.search);
     const redirectResponse = NextResponse.redirect(redirect);
+    for (const cookie of response.cookies.getAll()) redirectResponse.cookies.set(cookie);
     if (token && !session) {
       redirectResponse.cookies.set(AUTH_COOKIE_NAME, "", {
         path: "/",

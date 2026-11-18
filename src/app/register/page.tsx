@@ -16,9 +16,10 @@ export const dynamic = "force-dynamic";
 export default async function RegisterPage({
   searchParams,
 }: {
-  searchParams?: { token?: string };
+  searchParams?: Promise<{ token?: string }>;
 }) {
-  const token = searchParams?.token;
+  const query = await searchParams;
+  const token = query?.token;
 
   // If user is already authenticated, route them to their proper destination
   const appUser = await getAppUser();

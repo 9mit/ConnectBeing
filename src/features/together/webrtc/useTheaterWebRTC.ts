@@ -1,5 +1,7 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
@@ -1456,10 +1458,10 @@ export function useTheaterWebRTC({
     setStreamSourceType("none");
     updateState("STREAM_ENDED");
     sendSignal("theater:stream-state", { state: "STREAM_ENDED" });
-    void updateWatchSessionStreamAction(sessionId, {
+    void clientAction(() => updateWatchSessionStreamAction(sessionId, {
       hostStreamActive: false,
       hostStreamType: "none",
-    });
+    }));
   }, [sendSignal, sessionId, updateState]);
 
   // Seamlessly upgrade / re-capture screen share at 1080p without dropping WebRTC session
@@ -1785,11 +1787,11 @@ export function useTheaterWebRTC({
       updateState("LIVE");
       sendSignal("theater:stream-state", { state: "LIVE", surface: detectedSurface });
 
-      void updateWatchSessionStreamAction(sessionId, {
+      void clientAction(() => updateWatchSessionStreamAction(sessionId, {
         hostStreamActive: true,
         hostStreamType: detectedSurface,
         playbackState: "playing",
-      });
+      }));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Screen sharing cancelled or permission denied.";
       setErrorMessage(msg);
@@ -1869,7 +1871,7 @@ export function useTheaterWebRTC({
     const topic = `room-signaling:${sessionId}`;
     const channel = supabase
       .channel(topic, {
-        config: { broadcast: { self: false } },
+        config: { private: true, broadcast: { self: false } },
       })
       .on("broadcast", { event: "theater:offer" }, async ({ payload }: { payload: any }) => {
         if (payload.senderUserId === userId) return;
@@ -2405,7 +2407,7 @@ export function useTheaterWebRTC({
     channelRef.current = channel;
 
     // Load TURN credentials
-    void getTurnCredentialsAction().then((res) => {
+    void clientAction(() => getTurnCredentialsAction()).then((res) => {
       const serverTurnConfigured = res.ok && Boolean(res.data?.serverInfo?.turnConfigured);
       const serverIceServers = res.ok ? res.data.iceServers : [];
       const hasReturnedConfig = serverIceServers.length > 0;
@@ -2453,7 +2455,7 @@ export function useTheaterWebRTC({
     });
 
     // Authorize & subscribe
-    void authorizeRealtimeTopicAction(topic).then((auth) => {
+    void clientAction(() => authorizeRealtimeTopicAction(topic)).then((auth) => {
       if (disposed) return;
       if (!auth.ok) {
         emitDiagnosticLog({

@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar,
@@ -38,10 +42,10 @@ export function CalendarPanel({ initialEvents }: { initialEvents?: CalendarEvent
   const [description, setDescription] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [category, setCategory] = useState<"date_night" | "anniversary" | "ritual" | "custom">("date_night");
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   async function loadEvents() {
-    const res = await listCalendarEventsAction();
+    const res = await clientAction(() => listCalendarEventsAction());
     if (res.ok) {
       setEvents(res.data.events);
       setError(null);
@@ -67,14 +71,14 @@ export function CalendarPanel({ initialEvents }: { initialEvents?: CalendarEvent
       return;
     }
 
-    startTransition(async () => {
-      const res = await createCalendarEventAction({
+    runTask(async () => {
+      const res = await clientAction(() => createCalendarEventAction({
         title,
         description: description || undefined,
         eventDate: parsedDate.toISOString(),
         category,
         reminderHours: 24,
-      });
+      }));
 
       if (res.ok) {
         setTitle("");
@@ -89,22 +93,22 @@ export function CalendarPanel({ initialEvents }: { initialEvents?: CalendarEvent
   }
 
   function handleToggle(id: string) {
-    startTransition(async () => {
-      const res = await toggleCalendarEventAction(id);
+    runTask(async () => {
+      const res = await clientAction(() => toggleCalendarEventAction(id));
       if (res.ok) {
         setEvents((prev) =>
           prev.map((e) => (e.id === id ? { ...e, completed: res.data.completed } : e)),
         );
-      }
+      } else setError(res.error.message);
     });
   }
 
   function handleDelete(id: string) {
-    startTransition(async () => {
-      const res = await deleteCalendarEventAction(id);
+    runTask(async () => {
+      const res = await clientAction(() => deleteCalendarEventAction(id));
       if (res.ok) {
         setEvents((prev) => prev.filter((e) => e.id !== id));
-      }
+      } else setError(res.error.message);
     });
   }
 

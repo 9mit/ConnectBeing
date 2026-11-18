@@ -2,6 +2,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
 import * as schema from "./schema";
+import { databaseConfig } from "@/lib/database-config";
 
 /**
  * Prefer Supabase **pooler** URL (port 6543, `*.pooler.supabase.com`).
@@ -37,20 +38,13 @@ function assertDatabaseUrl(connectionString: string): void {
  * prepare: false is required with PgBouncer transaction mode.
  */
 function createDb() {
-  const connectionString = process.env.DATABASE_URL;
-
-  if (!connectionString) {
-    throw new Error(
-      "DATABASE_URL is not set. Use the Supabase pooler URL on port 6543.",
-    );
-  }
+  const { connectionString, max } = databaseConfig(process.env);
 
   assertDatabaseUrl(connectionString);
 
-  const isProd = process.env.NODE_ENV === "production";
   const client = postgres(connectionString, {
     prepare: false,
-    max: Number(process.env.DB_MAX_CONNECTIONS || (isProd ? 2 : 10)),
+    max,
     idle_timeout: 20,
     connect_timeout: 15,
   });

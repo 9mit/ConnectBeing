@@ -87,7 +87,8 @@ async function downloadStorageObject(storageKey: string): Promise<Buffer> {
 
 async function removeStorageObject(storageKey: string): Promise<void> {
   const admin = createAdminClient();
-  await admin.storage.from(MEDIA_BUCKET).remove([storageKey]);
+  const { error } = await admin.storage.from(MEDIA_BUCKET).remove([storageKey]);
+  if (error) throw new AppError("INTERNAL_ERROR", "Unable to remove media. Please try again.", 503);
 }
 
 export async function createPresignedUploadAction(
@@ -312,7 +313,7 @@ export async function getEphemeralSignedUrlAction(
       }
 
       // Mark as viewed atomically to prevent repeated opens
-      await db
+      const claimed = await db
         .update(ephemeralMedia)
         .set({ status: "viewed", viewedAt: new Date() })
         .where(
@@ -320,8 +321,8 @@ export async function getEphemeralSignedUrlAction(
             eq(ephemeralMedia.id, media.id),
             eq(ephemeralMedia.status, "delivered"),
           ),
-        );
-
+        ).returning({ id: ephemeralMedia.id });
+      if (!claimed.length) throw new AppError("CONFLICT", "Media has already been opened.", 409);
       return ok({ url: data.signedUrl });
     } finally {
       await redis.del(lockKey);

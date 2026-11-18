@@ -1,4 +1,4 @@
-import nextDynamic from "next/dynamic";
+import { VirtualRoom } from "@/components/together/virtual-room-loader";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 
@@ -17,22 +17,19 @@ export const metadata = {
   description: "Synchronized playback, shared reactions, and voice connection for two.",
 };
 
-const VirtualRoom = nextDynamic(
-  () =>
-    import("@/components/together/VirtualRoom").then((m) => m.VirtualRoom),
-  { ssr: false },
-);
+
 
 export default async function RoomPage({
   params,
 }: {
-  params: { sessionId: string };
+  params: Promise<{ sessionId: string }>;
 }) {
+  const routeParams = await params;
   const { user, couple } = await requireVerifiedCoupleOrRedirect();
 
   const session = await db.query.watchSessions.findFirst({
     where: and(
-      eq(watchSessions.id, params.sessionId),
+      eq(watchSessions.id, routeParams.sessionId),
       eq(watchSessions.coupleId, couple.id),
     ),
   });

@@ -1,6 +1,10 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles, Heart, Check, Copy, RefreshCw, ShieldCheck, Eye } from "lucide-react";
 
@@ -14,7 +18,7 @@ export function InviteGenerator() {
   const router = useRouter();
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
   const [copied, setCopied] = useState(false);
   const [partnerOpened, setPartnerOpened] = useState(false);
   const [loadingActive, setLoadingActive] = useState(true);
@@ -26,7 +30,7 @@ export function InviteGenerator() {
   // Load existing active invite if one exists
   useEffect(() => {
     let mounted = true;
-    getActiveInviteAction()
+    clientAction(() => getActiveInviteAction())
       .then((res) => {
         if (mounted && res.ok && res.data.url) {
           setUrl(res.data.url);
@@ -82,8 +86,8 @@ export function InviteGenerator() {
 
   const handleGenerate = () => {
     setError(null);
-    startTransition(async () => {
-      const result = await generateInviteLinkAction();
+    runTask(async () => {
+      const result = await clientAction(() => generateInviteLinkAction());
       if (!result.ok) {
         setError(result.error.message);
         return;
@@ -100,7 +104,7 @@ export function InviteGenerator() {
 
     const interval = setInterval(async () => {
       try {
-        const res = await checkPartnerJoinedAction();
+        const res = await clientAction(() => checkPartnerJoinedAction());
         if (cancelled || !res.ok) return;
 
         if (res.data.hasOpened) {

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -199,29 +199,17 @@ export async function toggleCalendarEventAction(
     const { couple } = await requireActiveCouple();
     await requireCoupleVerified(couple);
 
-    const existing = await db.query.calendarEvents.findFirst({
-      where: and(
-        eq(calendarEvents.id, validEventId),
-        eq(calendarEvents.coupleId, couple.id),
-      ),
-    });
-
-    if (!existing) {
-      throw new AppError("NOT_FOUND", "Calendar event not found.", 404);
-    }
-
-    const nextCompleted = !existing.completed;
-    await db
+    const [updated] = await db
       .update(calendarEvents)
-      .set({ completed: nextCompleted })
+      .set({ completed: sql`NOT ${calendarEvents.completed}` })
       .where(
         and(
           eq(calendarEvents.id, validEventId),
           eq(calendarEvents.coupleId, couple.id),
         ),
-      );
-
-    return ok({ completed: nextCompleted });
+      ).returning({ completed: calendarEvents.completed });
+    if (!updated) throw new AppError("NOT_FOUND", "Calendar event not found.", 404);
+    return ok({ completed: updated.completed });
   } catch (e) {
     return fail(e);
   }

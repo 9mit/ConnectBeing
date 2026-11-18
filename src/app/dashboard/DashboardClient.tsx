@@ -1,8 +1,12 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
 import { motion, type Variants } from "framer-motion";
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import {
   Sparkles,
   Film,
@@ -121,7 +125,7 @@ export function DashboardClient({ data }: DashboardProps) {
   const [currentMineMood, setCurrentMineMood] = useState<string | null>(
     moods.ok ? moods.data.mine?.mood ?? null : null,
   );
-  const [isSettingMood, startMoodTransition] = useTransition();
+  const [isSettingMood, runMoodTask] = useAsyncTask((message) => setNudgeToast(message));
 
   const partnerMood = capitalizeMood(moods.ok ? moods.data.partner?.mood : null);
   const petName = pet.ok && pet.data.petName ? pet.data.petName : SITE.defaultPetName;
@@ -138,9 +142,10 @@ export function DashboardClient({ data }: DashboardProps) {
   }
 
   function handleQuickMood(m: string) {
-    setCurrentMineMood(m);
-    startMoodTransition(async () => {
-      await setMoodAction({ mood: m });
+    runMoodTask(async () => {
+      const result = await clientAction(() => setMoodAction({ mood: m }));
+      if (result.ok) setCurrentMineMood(m);
+      else setNudgeToast(result.error.message);
     });
   }
 

@@ -9,7 +9,7 @@ export function PwaRegister() {
     void navigator.serviceWorker
       .register("/sw.js")
       .then((reg) => {
-        void reg.update();
+        return reg.update();
       })
       .catch(() => {
         // ignore SW registration failures in local/dev

@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Palette, Volume2, Heart, Check, Save } from "lucide-react";
 
@@ -28,10 +32,10 @@ export function SettingsPanel({
   const [loading, setLoading] = useState(!initialSettings);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   async function loadSettings() {
-    const res = await getCoupleSettingsAction();
+    const res = await clientAction(() => getCoupleSettingsAction());
     if (res.ok) {
       setTheme(res.data.theme);
       setPetName(res.data.petName);
@@ -78,16 +82,16 @@ export function SettingsPanel({
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    startTransition(async () => {
+    runTask(async () => {
       setError(null);
       if (typeof window !== "undefined") {
         localStorage.setItem("madlove_sound_enabled", String(soundEnabled));
         localStorage.setItem("madlove_ambient_glow", String(ambientGlow));
       }
-      const res = await updateCoupleSettingsAction({
+      const res = await clientAction(() => updateCoupleSettingsAction({
         theme: theme as "rose-dusk" | "midnight-violet" | "imperial-gold" | "celestial-sky",
         petName,
-      });
+      }));
 
       if (res.ok) {
         // Apply theme to document

@@ -1,4 +1,4 @@
-import nextDynamic from "next/dynamic";
+import { CallPanel } from "@/components/call-panel-loader";
 
 import { AppShell } from "@/components/app-shell";
 import { requireVerifiedCoupleOrRedirect } from "@/lib/auth";
@@ -11,10 +11,7 @@ export const metadata = {
   description: "Private, encrypted real-time calling with adaptive media quality.",
 };
 
-const CallPanel = nextDynamic(
-  () => import("@/components/call-panel").then((m) => m.CallPanel),
-  { ssr: false },
-);
+
 
 export default async function CallPage() {
   const ctx = await requireVerifiedCoupleOrRedirect();

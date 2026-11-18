@@ -14,6 +14,7 @@ import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { requireActiveCouple } from "@/lib/auth";
 import { requireCoupleVerified } from "@/lib/couple-verification";
 import { rateLimitOrThrow } from "@/lib/security";
+import { literalSearchPattern } from "@/lib/search-pattern";
 
 const searchSchema = z.object({
   query: z.string().trim().min(1, "Search query is required").max(100),
@@ -46,7 +47,7 @@ export async function searchCoupleDataAction(
       message: "Too many search requests. Please slow down.",
     });
 
-    const q = `%${parsed.query}%`;
+    const q = literalSearchPattern(parsed.query);
     const results: SearchResultItemDTO[] = [];
 
     // Search Memories

@@ -1,11 +1,14 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
+import { useAsyncTask } from "@/lib/use-async-task";
+
 import {
   useCallback,
   useEffect,
   useRef,
   useState,
-  useTransition,
 } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
@@ -63,6 +66,7 @@ import {
 import { isEmojiHeavyMessage } from "@/lib/chat/emoji-data";
 import { createClient } from "@/lib/supabase/client";
 import { EmojiPicker } from "@/components/emoji-picker";
+import { useDialog } from "@/lib/use-dialog";
 import Link from "next/link";
 import {
   Lock,
@@ -136,6 +140,7 @@ export function ChatPanel({
   const [e2eeReady, setE2eeReady] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [showSecurityModal, setShowSecurityModal] = useState(false);
+  const securityDialogRef = useDialog(showSecurityModal, () => setShowSecurityModal(false));
   const [safetyNumber, setSafetyNumber] = useState<string | null>(null);
   const [myDevices, setMyDevices] = useState<DeviceInfoDTO[]>([]);
   const [partnerDevices, setPartnerDevices] = useState<DeviceInfoDTO[]>([]);
@@ -143,7 +148,7 @@ export function ChatPanel({
   const [backupStatus, setBackupStatus] = useState<string | null>(null);
   const [restorePassphrase, setRestorePassphrase] = useState("");
   const [restoreStatus, setRestoreStatus] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, runTask] = useAsyncTask((message) => setError(message));
 
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -155,6 +160,7 @@ export function ChatPanel({
   const activeDevicesRef = useRef<DeviceKeyRecord[]>([]);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const lastSyncRef = useRef<string>(new Date().toISOString());
+  const syncingRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textInputRef = useRef<HTMLInputElement>(null);
   const caretRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
@@ -243,10 +249,10 @@ export function ChatPanel({
 
   const load = useCallback(
     async (nextCursor?: string) => {
-      const result = await getMessagesAction({
+      const result = await clientAction(() => getMessagesAction({
         cursor: nextCursor,
         limit: 50,
-      });
+      }));
       if (!result.ok) {
         setError(result.error.message);
         return;
@@ -262,27 +268,20 @@ export function ChatPanel({
       });
       setCursor(result.data.nextCursor);
       await refreshDisplay(result.data.messages);
-      await markMessagesReadAction();
-      if (result.data.messages[0]) {
-        const newest = result.data.messages.reduce((a, b) =>
-          a.createdAt > b.createdAt ? a : b,
-        );
-        if (newest.createdAt > lastSyncRef.current) {
-          lastSyncRef.current = newest.createdAt;
-        }
-      }
+      await clientAction(() => markMessagesReadAction());
+      if (!nextCursor && result.data.latestCursor) lastSyncRef.current = result.data.latestCursor;
     },
     [refreshDisplay],
   );
 
   const flushOutbox = useCallback(async () => {
     if (!e2eeReady) return;
-    const items = await outboxList(coupleId);
+    const items = await outboxList(coupleId, userId);
     for (const item of items) {
-      const res = await sendMessageAction({
+      const res = await clientAction(() => sendMessageAction({
         content: item.content,
         clientMsgId: item.clientMsgId,
-      });
+      }));
       if (res.ok) {
         await outboxDelete(item.clientMsgId);
         setMessages((prev) =>
@@ -310,40 +309,43 @@ export function ChatPanel({
         await outboxPut({ ...item, attempts: item.attempts + 1 });
       }
     }
-  }, [coupleId, e2eeReady]);
+  }, [coupleId, userId, e2eeReady]);
 
   const gapFill = useCallback(async () => {
+    if (syncingRef.current) return;
+    syncingRef.current = true;
+    try {
     let since = lastSyncRef.current;
     let guard = 0;
     const collected: Msg[] = [];
     while (guard < 20) {
       guard += 1;
-      const res = await syncMessagesSinceAction({ since, limit: 100 });
+      const res = await clientAction(() => syncMessagesSinceAction({ since, limit: 100 }));
       if (!res.ok) break;
       collected.push(...res.data.messages);
-      if (!res.data.hasMore || !res.data.nextSince) {
-        if (res.data.nextSince) since = res.data.nextSince;
-        break;
-      }
-      since = res.data.nextSince;
+      if (res.data.nextSince) since = res.data.nextAfterId
+        ? `${res.data.nextSince}|${res.data.nextAfterId}` : res.data.nextSince;
+      if (!res.data.hasMore || !res.data.nextSince) break;
     }
     if (collected.length) {
       setMessages((prev) => mergeMessages(prev, collected));
       await refreshDisplay(collected);
       const incoming = collected.filter((m) => m.senderId !== userId);
       if (incoming.length) {
-        await ackDeliveredAction(incoming.map((m) => m.id));
-        void markMessagesReadAction();
+        for (let offset = 0; offset < incoming.length; offset += 50) {
+          await clientAction(() => ackDeliveredAction(incoming.slice(offset, offset + 50).map((m) => m.id)));
+        }
+        await clientAction(() => markMessagesReadAction());
       }
-      const newest = collected.reduce((a, b) =>
-        a.createdAt > b.createdAt ? a : b,
-      );
-      lastSyncRef.current = newest.createdAt;
+      lastSyncRef.current = since;
+    }
+    } finally {
+      syncingRef.current = false;
     }
   }, [refreshDisplay, userId]);
 
   const refreshDeviceState = useCallback(async () => {
-    const coupleDevs = await getCoupleActiveDevicesAction();
+    const coupleDevs = await clientAction(() => getCoupleActiveDevicesAction());
     if (coupleDevs.ok) {
       setMyDevices(coupleDevs.data.myDevices);
       setPartnerDevices(coupleDevs.data.partnerDevices);
@@ -394,17 +396,17 @@ export function ChatPanel({
             ? "Mobile Device"
             : "Desktop Browser";
 
-        await registerDeviceAction({
+        await clientAction(() => registerDeviceAction({
           deviceId,
           deviceName,
           publicKey: pub,
-        });
+        }));
 
         // Publish legacy key for backwards compatibility
-        await publishE2eePublicKeyAction({ publicKey: pub });
+        await clientAction(() => publishE2eePublicKeyAction({ publicKey: pub }));
 
         // Query partner key and active devices
-        const partner = await getPartnerE2eePublicKeyAction();
+        const partner = await clientAction(() => getPartnerE2eePublicKeyAction());
         if (partner.ok && partner.data.publicKey) {
           const { importPublicKey } = await import("@/lib/crypto/e2ee");
           const partnerKey = await importPublicKey(partner.data.publicKey);
@@ -454,7 +456,7 @@ export function ChatPanel({
     }
 
     const topic = `couple:${coupleId}:chat`;
-    void authorizeRealtimeTopicAction(topic).then((auth) => {
+    void clientAction(() => authorizeRealtimeTopicAction(topic)).then((auth) => {
       if (disposed || !auth.ok) {
         setHealth("offline");
         return;
@@ -462,7 +464,7 @@ export function ChatPanel({
     });
 
     const channel = supabase.channel(topic, {
-      config: { presence: { key: userId } },
+      config: { private: true, presence: { key: userId } },
     });
     channelRef.current = channel;
 
@@ -492,12 +494,10 @@ export function ChatPanel({
           setMessages((prev) => mergeMessages(prev, [msg]));
           void refreshDisplay([msg]);
           if (msg.senderId !== userId) {
-            void ackDeliveredAction([msg.id]);
-            void markMessagesReadAction();
+            void clientAction(() => ackDeliveredAction([msg.id]));
+            void clientAction(() => markMessagesReadAction());
           }
-          if (msg.createdAt > lastSyncRef.current) {
-            lastSyncRef.current = msg.createdAt;
-          }
+          // Realtime delivery can be out of order. Only paginated sync advances its cursor.
         },
       )
       .on(
@@ -540,8 +540,8 @@ export function ChatPanel({
         if (status === "SUBSCRIBED") {
           setHealth("connected");
           void channel.track({ onlineAt: new Date().toISOString() });
-          void gapFill();
-          void flushOutbox();
+          void gapFill().catch(() => setError("Unable to sync messages. Please reconnect."));
+          void flushOutbox().catch(() => setError("Unable to send queued messages. Please reconnect."));
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
           setHealth("reconnecting");
         } else if (status === "CLOSED") {
@@ -581,7 +581,7 @@ export function ChatPanel({
     if (!body || !e2eeReady) return;
     const clientMsgId = createClientMsgId();
 
-    startTransition(async () => {
+    runTask(async () => {
       try {
         let cipher: string;
         // Prioritize multi-device envelope encryption
@@ -624,12 +624,13 @@ export function ChatPanel({
         await outboxPut({
           clientMsgId,
           coupleId,
+          senderId: userId,
           content: cipher,
           createdAt: Date.now(),
           attempts: 0,
         });
 
-        const res = await sendMessageAction({ content: cipher, clientMsgId });
+        const res = await clientAction(() => sendMessageAction({ content: cipher, clientMsgId }));
         if (!res.ok) {
           setError(res.error.message);
           setMessages((prev) =>
@@ -679,10 +680,10 @@ export function ChatPanel({
       );
 
       // 2. Request presigned upload for encrypted binary blob
-      const presign = await createPresignedUploadAction({
+      const presign = await clientAction(() => createPresignedUploadAction({
         kind: "ephemeral",
         mimeType: "application/octet-stream",
-      });
+      }));
       if (!presign.ok) {
         setError(presign.error.message);
         return;
@@ -700,11 +701,11 @@ export function ChatPanel({
       }
 
       // 4. Confirm upload on server
-      const confirm = await confirmEphemeralUploadAction({
+      const confirm = await clientAction(() => confirmEphemeralUploadAction({
         storageKey: presign.data.storageKey,
         mimeType: "application/octet-stream",
         encrypted: true,
-      });
+      }));
       if (!confirm.ok) {
         setError(confirm.error.message);
         return;
@@ -737,7 +738,7 @@ export function ChatPanel({
         throw new Error("Encryption keys not ready");
       }
 
-      await sendMessageAction({ content: cipher, clientMsgId });
+      await clientAction(() => sendMessageAction({ content: cipher, clientMsgId }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to send photo");
     }
@@ -748,7 +749,7 @@ export function ChatPanel({
     directDescriptor?: EncryptedMediaDescriptor,
   ) {
     try {
-      const signed = await getEphemeralSignedUrlAction(mediaId);
+      const signed = await clientAction(() => getEphemeralSignedUrlAction(mediaId));
       if (!signed.ok) {
         setError(signed.error.message);
         return;
@@ -764,14 +765,14 @@ export function ChatPanel({
       } else {
         window.open(signed.data.url, "_blank", "noopener,noreferrer");
       }
-      await viewEphemeralMediaAction({ mediaId });
+      await clientAction(() => viewEphemeralMediaAction({ mediaId }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not open photo");
     }
   }
 
   const handleRevokeDevice = async (deviceIdToRevoke: string) => {
-    const res = await revokeDeviceAction({ deviceId: deviceIdToRevoke });
+    const res = await clientAction(() => revokeDeviceAction({ deviceId: deviceIdToRevoke }));
     if (res.ok) {
       await refreshDeviceState();
     } else {
@@ -788,10 +789,10 @@ export function ChatPanel({
         backupPassphrase,
       );
       const pkgStr = JSON.stringify(pkg);
-      const res = await saveKeyEscrowAction({
+      const res = await clientAction(() => saveKeyEscrowAction({
         deviceId: myDeviceIdRef.current,
         encryptedKeyPackage: pkgStr,
-      });
+      }));
       if (res.ok) {
         setBackupStatus("✓ Key backup safely stored in encrypted escrow.");
         setBackupPassphrase("");
@@ -807,7 +808,7 @@ export function ChatPanel({
     if (!restorePassphrase) return;
     try {
       setRestoreStatus("Restoring key…");
-      const escrow = await getKeyEscrowAction(myDeviceIdRef.current);
+      const escrow = await clientAction(() => getKeyEscrowAction(myDeviceIdRef.current));
       if (!escrow.ok || !escrow.data.encryptedKeyPackage) {
         setRestoreStatus("No escrow record found for this device.");
         return;
@@ -1136,7 +1137,7 @@ export function ChatPanel({
 
       {/* Security Verification & Multi-Device Modal */}
       {showSecurityModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+        <div ref={securityDialogRef} role="dialog" aria-modal="true" aria-label="Chat security and devices" tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="relative w-full max-w-lg rounded-2xl border border-white/[0.12] bg-[#0f1017] p-6 text-zinc-200 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 mb-4">
               <div className="flex items-center gap-2 text-[#f7f6f2]">

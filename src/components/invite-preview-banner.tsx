@@ -1,5 +1,7 @@
 "use client";
 
+import { clientAction } from "@/lib/client-action";
+
 import { useEffect, useState } from "react";
 
 import { getInvitePreviewAction } from "@/actions/invite";
@@ -22,7 +24,7 @@ export function InvitePreviewBanner({ token }: { token: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    void getInvitePreviewAction(token).then((res) => {
+    void clientAction(() => getInvitePreviewAction(token)).then((res) => {
       if (cancelled) return;
       if (res.ok) setPreview(res.data);
       else setFailed(true);

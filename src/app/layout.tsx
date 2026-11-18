@@ -144,7 +144,7 @@ export default function RootLayout({
         </Suspense>
         <PwaRegister />
         {children}
-        <Analytics />
+        {process.env.VERCEL === "1" ? <Analytics /> : null}
       </body>
     </html>
   );
