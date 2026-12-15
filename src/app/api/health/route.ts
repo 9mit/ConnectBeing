@@ -15,6 +15,7 @@ export async function GET() {
   const checks: Record<string, "ok" | "error"> = {
     db: "error",
     redis: "error",
+    supabaseAuth: "error",
     sessionSecret: hasSessionSecretConfigured() ? "ok" : "error",
   };
 
@@ -23,6 +24,21 @@ export async function GET() {
     checks.db = "ok";
   } catch {
     checks.db = "error";
+  }
+
+  try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (supabaseUrl && anonKey) {
+      const res = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/auth/v1/health`, {
+        headers: { apikey: anonKey },
+        cache: "no-store",
+        signal: AbortSignal.timeout(4000),
+      });
+      checks.supabaseAuth = res.ok ? "ok" : "error";
+    }
+  } catch {
+    checks.supabaseAuth = "error";
   }
 
   try {
@@ -41,6 +57,7 @@ export async function GET() {
   const healthy =
     checks.db === "ok" &&
     checks.redis === "ok" &&
+    checks.supabaseAuth === "ok" &&
     (!isProd || checks.sessionSecret === "ok");
 
   return NextResponse.json(

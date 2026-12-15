@@ -1,0 +1,34 @@
+name: Keep Supabase Active
+
+on:
+  schedule:
+    # Runs every 3 days at 09:00 UTC (well under Supabase's 7-day inactivity pause window)
+    - cron: "0 9 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST & Auth
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          APP_HEALTH_URL: ${{ secrets.APP_HEALTH_URL }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "SUPABASE_URL or SUPABASE_ANON_KEY secret is not configured; skipping direct Supabase ping."
+          else
+            BASE_URL="${SUPABASE_URL%/}"
+            echo "Pinging Supabase Auth health..."
+            curl --fail --show-error --silent -H "apikey: $SUPABASE_ANON_KEY" "$BASE_URL/auth/v1/health" >/dev/null
+            echo "Pinging Supabase REST API..."
+            curl --fail --show-error --silent -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" "$BASE_URL/rest/v1/" >/dev/null
+            echo "Supabase keep-alive succeeded."
+          fi
+
+          if [ -n "$APP_HEALTH_URL" ]; then
+            echo "Pinging app health endpoint..."
+            curl --fail --show-error --silent "$APP_HEALTH_URL" >/dev/null
+            echo "App health ping succeeded."
+          fi

@@ -36,6 +36,8 @@ import {
 } from "lucide-react";
 
 import { PresenceProvider, usePresence } from "@/components/presence-provider";
+import { PetProvider } from "@/components/pet/pet-provider";
+import { RoamingPetOverlay } from "@/components/pet/roaming-pet-overlay";
 
 const AppShellContext = createContext<boolean>(false);
 
@@ -291,6 +293,7 @@ export function AppShell({
   return (
     <AppShellContext.Provider value={true}>
       <PresenceProvider coupleId={coupleId} userId={userId}>
+        <PetProvider coupleId={coupleId}>
         <div className={`${
           isTheaterMode 
             ? "h-[100dvh] w-full overflow-hidden pb-0 bg-[#050608]" 
@@ -560,7 +563,12 @@ export function AppShell({
               </>
             )}
           </AnimatePresence>
+
+          {coupleId && userId ? (
+            <RoamingPetOverlay isTheaterMode={isTheaterMode} />
+          ) : null}
         </div>
+        </PetProvider>
       </PresenceProvider>
     </AppShellContext.Provider>
   );

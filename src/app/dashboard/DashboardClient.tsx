@@ -23,6 +23,8 @@ import {
 import { SITE } from "@/content/site";
 import { capitalizeMood } from "@/lib/format";
 import { usePresence } from "@/components/presence-provider";
+import { usePet } from "@/components/pet/pet-provider";
+import { PET_SPECIES_META } from "@/lib/pet/pet-engine";
 import { setMoodAction } from "@/actions/mood";
 import { formatWeekdayDate, formatDateShort } from "@/lib/date";
 
@@ -120,6 +122,7 @@ export function DashboardClient({ data }: DashboardProps) {
     daysTogether,
   } = data;
   const { partnerOnline, nudgePartner, nudgePending } = usePresence();
+  const { pet: livePet } = usePet();
   const [mounted, setMounted] = useState(false);
   const [nudgeToast, setNudgeToast] = useState<string | null>(null);
   const [currentMineMood, setCurrentMineMood] = useState<string | null>(
@@ -128,8 +131,17 @@ export function DashboardClient({ data }: DashboardProps) {
   const [isSettingMood, runMoodTask] = useAsyncTask((message) => setNudgeToast(message));
 
   const partnerMood = capitalizeMood(moods.ok ? moods.data.partner?.mood : null);
-  const petName = pet.ok && pet.data.petName ? pet.data.petName : SITE.defaultPetName;
-  const petState = pet.ok ? pet.data.petState : "neutral";
+  const petName = livePet?.petName || (pet.ok && pet.data.petName ? pet.data.petName : SITE.defaultPetName);
+  const petState = livePet?.petState || (pet.ok ? pet.data.petState : "neutral");
+  const petSpecies = livePet?.species ?? "panda";
+  const petSpeciesEmoji =
+    petSpecies === "panda"
+      ? "🐼"
+      : petSpecies === "kitten"
+        ? "🐱"
+        : petSpecies === "penguin"
+          ? "🐧"
+          : "🐶";
 
   useEffect(() => {
     setMounted(true);
@@ -387,8 +399,14 @@ export function DashboardClient({ data }: DashboardProps) {
             href="/pet"
             className="p-5 rounded-2xl bg-[#0e1015] border border-white/[0.06] hover:border-white/[0.14] transition-all flex items-center gap-4 group"
           >
-            <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center shrink-0 text-xl group-hover:scale-105 transition-transform">
-              <Heart className="w-6 h-6 text-rose-300/80" />
+            <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center shrink-0 text-2xl group-hover:scale-105 transition-transform">
+              {livePet ? (
+                <span role="img" aria-label={PET_SPECIES_META[petSpecies].label}>
+                  {petSpeciesEmoji}
+                </span>
+              ) : (
+                <Heart className="w-6 h-6 text-rose-300/80" />
+              )}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
@@ -396,11 +414,11 @@ export function DashboardClient({ data }: DashboardProps) {
                   {petName}
                 </h3>
                 <span className="text-[10px] text-zinc-400 uppercase tracking-wider font-mono">
-                  · {petState}
+                  · {livePet?.emotion ?? petState}
                 </span>
               </div>
               <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                {getPetReactionText(petState, petName)}
+                {livePet?.moodNote ?? getPetReactionText(petState, petName)}
               </p>
             </div>
           </Link>

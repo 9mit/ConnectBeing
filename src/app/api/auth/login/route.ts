@@ -141,11 +141,13 @@ export async function POST(request: NextRequest) {
       }
 
       const rawMsg = error?.message || "Invalid email or password.";
-      const message = rawMsg.toLowerCase().includes("confirm")
-        ? "Please check your inbox to confirm your email before signing in."
-        : rawMsg.toLowerCase().includes("invalid login credentials")
-          ? "Invalid email or password. Please verify your credentials or use Forgot Password."
-          : rawMsg;
+      const message = /fetch failed|econnreset|enotfound|etimedout/i.test(rawMsg)
+        ? "Cannot reach authentication server. Your Supabase project may be paused or unreachable."
+        : rawMsg.toLowerCase().includes("confirm")
+          ? "Please check your inbox to confirm your email before signing in."
+          : rawMsg.toLowerCase().includes("invalid login credentials")
+            ? "Invalid email or password. Please verify your credentials or use Forgot Password."
+            : rawMsg;
 
       return NextResponse.json(
         { ok: false, error: { message } },

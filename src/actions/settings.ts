@@ -71,11 +71,15 @@ export async function updateCoupleSettingsAction(
           decor: parsed.decor || {},
         });
       } else {
+        const existingDecor =
+          existingRoom.decor && typeof existingRoom.decor === "object"
+            ? (existingRoom.decor as Record<string, unknown>)
+            : {};
         await db
           .update(roomCustomizations)
           .set({
             ...(parsed.theme ? { theme: parsed.theme } : {}),
-            ...(parsed.decor ? { decor: parsed.decor } : {}),
+            ...(parsed.decor ? { decor: { ...existingDecor, ...parsed.decor } } : {}),
             updatedAt: new Date(),
           })
           .where(eq(roomCustomizations.id, existingRoom.id));

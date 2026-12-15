@@ -20,6 +20,7 @@
     "@paralleldrive/cuid2": "^3.3.0",
     "@supabase/ssr": "^0.12.3",
     "@supabase/supabase-js": "^2.110.8",
+    "@types/three": "^0.187.0",
     "@upstash/redis": "^1.38.0",
     "@vercel/analytics": "^2.0.1",
     "drizzle-orm": "^0.45.2",
@@ -36,6 +37,7 @@
     "react-dom": "^18",
     "react-leaflet": "^4.2.1",
     "sharp": "^0.35.3",
+    "three": "^0.187.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {

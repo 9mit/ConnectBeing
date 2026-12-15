@@ -12,6 +12,8 @@ import {
   getCoupleSettingsAction,
   updateCoupleSettingsAction,
 } from "@/actions/settings";
+import { usePet } from "@/components/pet/pet-provider";
+import { PET_SPECIES, PET_SPECIES_META } from "@/lib/pet/pet-engine";
 
 const THEMES = [
   { id: "rose-dusk", name: "Rose Dusk", accent: "from-rose-500 to-purple-800", desc: "Intimate velvet crimson & deep twilight" },
@@ -33,6 +35,7 @@ export function SettingsPanel({
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, runTask] = useAsyncTask((message) => setError(message));
+  const { pet, busy: petBusy, updatePreferences, refreshPet } = usePet();
 
   async function loadSettings() {
     const res = await clientAction(() => getCoupleSettingsAction());
@@ -99,6 +102,7 @@ export function SettingsPanel({
         setSuccess("Settings saved successfully!");
         setTimeout(() => setSuccess(null), 3000);
         await loadSettings();
+        await refreshPet();
       } else {
         setError(res.error.message);
       }
@@ -177,27 +181,85 @@ export function SettingsPanel({
         </div>
 
         {/* Digital Pet Settings */}
-        <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 space-y-4 shadow-lg">
-          <div className="flex items-center gap-3 border-b border-amber-500/20 pb-4">
-            <Heart className="w-5 h-5 text-amber-400" />
-            <div>
-              <h2 className="text-lg font-bold text-white font-display">Digital Pet Companion</h2>
-              <p className="text-xs text-slate-300">Name the shared companion that grows with your relationship.</p>
+        <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 space-y-5 shadow-lg">
+          <div className="flex items-center justify-between gap-3 border-b border-amber-500/20 pb-4">
+            <div className="flex items-center gap-3">
+              <Heart className="w-5 h-5 text-amber-400" />
+              <div>
+                <h2 className="text-lg font-bold text-white font-display">Digital Pet Companion</h2>
+                <p className="text-xs text-slate-300">Customize your 3D pet name, character model, and all-screen walking.</p>
+              </div>
             </div>
+            <Link
+              href="/pet"
+              className="text-xs font-semibold text-amber-300 hover:text-white transition-colors shrink-0"
+            >
+              Open 3D Studio →
+            </Link>
           </div>
 
-          <div className="max-w-sm space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-amber-300">
-              Pet Name
-            </label>
-            <input
-              type="text"
-              required
-              value={petName}
-              onChange={(e) => setPetName(e.target.value)}
-              className="w-full rounded-xl border border-amber-500/30 bg-purple-950/60 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
-            />
+          <div className="grid gap-4 sm:grid-cols-2 items-end">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                Pet Name
+              </label>
+              <input
+                type="text"
+                required
+                value={petName}
+                onChange={(e) => setPetName(e.target.value)}
+                className="w-full rounded-xl border border-amber-500/30 bg-purple-950/60 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+
+            {pet && (
+              <label className="flex items-center justify-between p-3 rounded-xl border border-purple-900/40 bg-purple-950/40 cursor-pointer">
+                <div>
+                  <span className="text-xs font-bold text-white block">Walk Across All Screens</span>
+                  <span className="text-[11px] text-slate-400">Let your 3D pet roam across pages.</span>
+                </div>
+                <input
+                  type="checkbox"
+                  disabled={petBusy}
+                  checked={pet.enabledOnScreen}
+                  onChange={(e) =>
+                    void updatePreferences({ enabledOnScreen: e.target.checked })
+                  }
+                  className="w-4 h-4 accent-amber-400"
+                />
+              </label>
+            )}
           </div>
+
+          {pet && (
+            <div className="space-y-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-300 block">
+                3D Character Model
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {PET_SPECIES.map((id) => {
+                  const meta = PET_SPECIES_META[id];
+                  const active = pet.species === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      disabled={petBusy}
+                      onClick={() => void updatePreferences({ species: id })}
+                      className={`px-3 py-2 rounded-xl border text-left transition-all text-xs ${
+                        active
+                          ? "border-amber-400 bg-amber-500/15 text-white font-semibold"
+                          : "border-purple-900/40 bg-purple-950/40 text-slate-300 hover:border-amber-500/30"
+                      }`}
+                    >
+                      <span className="block">{meta.shortName}</span>
+                      <span className="block text-[10px] text-slate-400 truncate">{meta.badge}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Ambiance & Sound Toggles */}

@@ -78,6 +78,23 @@ export const renamePetSchema = z.object({
   petName: z.string().trim().min(1).max(40),
 });
 
+export const updatePetPreferencesSchema = z.object({
+  species: z.enum(["panda", "kitten", "penguin", "puppy"]).optional(),
+  enabledOnScreen: z.boolean().optional(),
+});
+
+export const petCareActionSchema = z.object({
+  action: z.enum([
+    "pet",
+    "feed",
+    "play",
+    "sleep",
+    "tease",
+    "rough_toss",
+    "gentle_drop",
+  ]),
+});
+
 export const quizAnswerSchema = z.object({
   questionSetId: z.string().min(1),
   answers: z.array(z.string().min(1)).min(1).max(20),

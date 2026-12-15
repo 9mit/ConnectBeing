@@ -239,5 +239,31 @@ export async function runNightlyCalibrationJob() {
   } catch {
     console.error("[cron] couple deletion unavailable");
   }
-  return { processed, verification, ephemeralPurged, vaultMemoriesPurged, coupleDeletion };
+
+  // Keep Supabase Auth/REST warm alongside daily PostgreSQL activity
+  let supabasePinged = false;
+  try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (supabaseUrl && anonKey) {
+      const base = supabaseUrl.replace(/\/+$/, "");
+      const res = await fetch(`${base}/auth/v1/health`, {
+        headers: { apikey: anonKey },
+        cache: "no-store",
+        signal: AbortSignal.timeout(4000),
+      });
+      supabasePinged = res.ok;
+    }
+  } catch {
+    console.warn("[cron] supabase keep-alive ping failed");
+  }
+
+  return {
+    processed,
+    verification,
+    ephemeralPurged,
+    vaultMemoriesPurged,
+    coupleDeletion,
+    supabasePinged,
+  };
 }

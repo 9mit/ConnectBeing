@@ -12,12 +12,15 @@ const nextConfig = {
   },
   async headers() {
     let supabaseHost = "";
+    let supabaseWsHost = "";
     try {
       if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
         supabaseHost = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin;
+        supabaseWsHost = supabaseHost.replace(/^http/, "ws");
       }
     } catch {
       supabaseHost = "";
+      supabaseWsHost = "";
     }
 
     const csp = [
@@ -30,7 +33,7 @@ const nextConfig = {
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      `connect-src 'self' ${supabaseHost} wss://*.supabase.co https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://vitals.vercel-insights.com *.metered.ca *.l.google.com *.cloudflare.com *.twilio.com`,
+      `connect-src 'self' ${supabaseHost} ${supabaseWsHost} wss://*.supabase.co https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://vitals.vercel-insights.com *.metered.ca *.l.google.com *.cloudflare.com *.twilio.com`,
       "media-src 'self' blob: https: data:",
       "worker-src 'self' blob:",
       "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://www.youtube.com https://www.youtube-nocookie.com",
