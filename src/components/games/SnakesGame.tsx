@@ -120,7 +120,7 @@ export function SnakesGame({
         getOrCreateGameSessionAction({
           gameType: "snakes",
           forceNew: true,
-          swapSides: true,
+          swapSides: Boolean(state.winner) && mySeat === "a",
         }),
       );
       if (!res.ok) {

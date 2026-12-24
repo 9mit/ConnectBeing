@@ -86,8 +86,15 @@ export async function getEngagementScore(
   coupleId: string,
   date = getIstDateString(),
 ): Promise<number> {
-  const score = await redis.get(engagementScoreKey(coupleId, date));
-  return Number(score ?? 0);
+  try {
+    const score = await Promise.race([
+      redis.get(engagementScoreKey(coupleId, date)),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200)),
+    ]);
+    return Number(score ?? 0);
+  } catch {
+    return 0;
+  }
 }
 
 export async function getEngagementMeta(

@@ -65,7 +65,7 @@ export async function setMoodAction(
         coupleId: couple.id,
         senderUserId: user.id,
         partnerUserId: partnerId,
-        title: "✨ Partner Vibe Shared",
+        title: "Partner Vibe Shared",
         body: `${senderName} shared their vibe: ${parsed.mood.toUpperCase()}`,
         kind: "general",
         link: "/mood",
@@ -89,15 +89,16 @@ export async function getCurrentMoodsAction(): Promise<
     const partnerId =
       couple.userAId === user.id ? couple.userBId : couple.userAId;
 
-    const mine = await db.query.moods.findFirst({
-      where: and(eq(moods.coupleId, couple.id), eq(moods.userId, user.id)),
-      orderBy: [desc(moods.createdAt)],
-    });
-
-    const partner = await db.query.moods.findFirst({
-      where: and(eq(moods.coupleId, couple.id), eq(moods.userId, partnerId)),
-      orderBy: [desc(moods.createdAt)],
-    });
+    const [mine, partner] = await Promise.all([
+      db.query.moods.findFirst({
+        where: and(eq(moods.coupleId, couple.id), eq(moods.userId, user.id)),
+        orderBy: [desc(moods.createdAt)],
+      }),
+      db.query.moods.findFirst({
+        where: and(eq(moods.coupleId, couple.id), eq(moods.userId, partnerId)),
+        orderBy: [desc(moods.createdAt)],
+      }),
+    ]);
 
     return ok({
       mine: mine

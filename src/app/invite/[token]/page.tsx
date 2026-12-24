@@ -125,7 +125,7 @@ export default async function InviteTokenPage({
         <div className="w-full max-w-md text-center space-y-8 relative z-10">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/[0.1] bg-[#0e1015] text-[11px] font-bold uppercase tracking-widest text-amber-300 mb-3">
-              <span>✨</span> {BRAND.name} Sanctuary
+              {BRAND.name} Sanctuary
             </div>
             <h1 className="text-4xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-300 to-amber-500 font-display">
               Your Partner Invited You

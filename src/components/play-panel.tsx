@@ -117,7 +117,7 @@ export function PlayPanel({
       {/* Achievements Section */}
       <section className="space-y-4">
         <h2 className="text-2xl font-bold tracking-tight text-white font-display border-b border-white/[0.07] pb-3 flex items-center gap-2">
-          <span>✨</span> Couple Trophies
+          Couple Trophies
         </h2>
         {!achievements ? (
           <p className="text-sm text-amber-300/80 italic">Loading achievements…</p>

@@ -11,6 +11,7 @@ import { requireActiveCouple } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { createId } from "@/lib/ids";
 import { createPartnerNotification } from "@/lib/notifications";
+import { redis } from "@/lib/redis";
 import { rateLimitOrThrow } from "@/lib/security";
 import type {
   GameScoreboard,
@@ -64,6 +65,12 @@ const getOrCreateSchema = z.object({
 
 const sessionIdSchema = z.object({
   sessionId: z.string().trim().min(1).max(128),
+});
+
+const syncActiveGameSchema = z.object({
+  gameType: gameTypeSchema,
+  knownSessionId: z.string().trim().min(1).max(128).optional(),
+  knownVersion: z.number().int().min(0).optional(),
 });
 
 const moveActionSchema = z.discriminatedUnion("gameType", [
@@ -374,6 +381,87 @@ export async function getGameSessionAction(
     }
 
     return ok({ session: toDto(row, user.id) });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * Lightweight, reliable hybrid sync + room presence heartbeat.
+ * Always resolves the couple's latest ACTIVE session (never stalls on abandoned rematches)
+ * and tracks room presence via Redis so partner status works even if Realtime private sockets drop.
+ */
+export async function syncActiveGameAction(
+  input: unknown,
+): Promise<
+  ActionResult<{
+    changed: boolean;
+    session: GameSessionDTO | null;
+    partnerPresent: boolean;
+  }>
+> {
+  try {
+    const parsed = syncActiveGameSchema.parse(input);
+    const { user, couple } = await requireActiveCouple();
+    const partnerId = couple.userAId === user.id ? couple.userBId : couple.userAId;
+
+    const myKey = `game:here:${couple.id}:${parsed.gameType}:${user.id}`;
+    const partnerKey = `game:here:${couple.id}:${parsed.gameType}:${partnerId}`;
+
+    // Run Redis heartbeat/read and DB active-session lookup in parallel with tight timeout on Redis
+    const [, partnerVal, latest] = await Promise.all([
+      Promise.race([
+        redis.set(myKey, "1", { ex: 14 }).catch(() => null),
+        new Promise((r) => setTimeout(() => r(null), 900)),
+      ]),
+      Promise.race([
+        redis.get(partnerKey).catch(() => null),
+        new Promise<null>((r) => setTimeout(() => r(null), 900)),
+      ]),
+      db.query.gameSessions.findFirst({
+        where: and(
+          eq(gameSessions.coupleId, couple.id),
+          eq(gameSessions.gameType, parsed.gameType),
+          eq(gameSessions.status, "active"),
+        ),
+        orderBy: [desc(gameSessions.updatedAt)],
+      }),
+    ]);
+
+    const partnerPresent = Boolean(partnerVal);
+
+    if (!latest) {
+      // Check if the previously known session just finished (completed) so winner overlay appears!
+      if (parsed.knownSessionId) {
+        const prev = await db.query.gameSessions.findFirst({
+          where: and(
+            eq(gameSessions.id, parsed.knownSessionId),
+            eq(gameSessions.coupleId, couple.id),
+          ),
+        });
+        if (prev && (prev.version !== parsed.knownVersion || prev.status === "completed")) {
+          return ok({
+            changed: true,
+            session: toDto(prev, user.id),
+            partnerPresent,
+          });
+        }
+      }
+      return ok({ changed: false, session: null, partnerPresent });
+    }
+
+    if (
+      latest.id === parsed.knownSessionId &&
+      latest.version === parsed.knownVersion
+    ) {
+      return ok({ changed: false, session: null, partnerPresent });
+    }
+
+    return ok({
+      changed: true,
+      session: toDto(latest, user.id),
+      partnerPresent,
+    });
   } catch (e) {
     return fail(e);
   }

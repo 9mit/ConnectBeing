@@ -153,7 +153,7 @@ export function SectionArchive() {
               {/* Minimalist Companion Representation */}
               <div className="mt-8 flex items-center gap-4 pt-4 border-t border-white/[0.04]">
                 <div className="w-8 h-8 rounded-full bg-white/[0.04] border border-white/15 flex items-center justify-center text-zinc-300 font-mono text-xs">
-                  ✦
+                  •
                 </div>
                 <div>
                   <div className="text-xs font-serif font-light text-zinc-200">

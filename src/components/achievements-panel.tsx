@@ -22,9 +22,9 @@ type AchievementItem = {
 const TIERS = [
   { value: "all", label: "All Trophies" },
   { value: "celestial", label: "👑 Celestial" },
-  { value: "gold", label: "✨ Gold" },
+  { value: "gold", label: "Gold" },
   { value: "silver", label: "💎 Silver" },
-  { value: "bronze", label: "🌟 Bronze" },
+  { value: "bronze", label: "Bronze" },
 ] as const;
 
 function getTierStyle(tier: string, unlocked: boolean) {

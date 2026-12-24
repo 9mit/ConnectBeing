@@ -130,11 +130,13 @@ export function GameShellHeader({
               }`}
             />
             <span className={partnerPresent ? "text-[#f7f6f2] font-medium" : "text-zinc-400"}>
-              {partnerPresent ? `${partnerName} in room` : `Waiting`}
+              {partnerPresent ? `${partnerName} in room` : `${partnerName} away`}
             </span>
-            {channelReady && (
-              <Wifi className="w-3 h-3 text-emerald-400/70 hidden sm:block" />
-            )}
+            <Wifi
+              className={`w-3 h-3 hidden sm:block ${
+                channelReady ? "text-emerald-400/80" : "text-amber-300/70"
+              }`}
+            />
           </div>
 
           {/* Quick reaction popover trigger */}

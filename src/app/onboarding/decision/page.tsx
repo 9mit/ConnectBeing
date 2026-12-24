@@ -47,7 +47,7 @@ export default async function OnboardingDecisionPage() {
       <div className="mx-auto max-w-2xl relative z-10 space-y-10 text-center w-full">
         <div className="space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/[0.1] bg-[#0e1015] text-[11px] font-bold uppercase tracking-widest text-amber-300">
-            <span>✨</span> {BRAND.name} Sanctuary
+            {BRAND.name} Sanctuary
           </div>
           <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-300 to-amber-500 font-display">
             Do you already have someone?
@@ -127,7 +127,7 @@ export default async function OnboardingDecisionPage() {
           >
             <div className="space-y-4">
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500/20 to-indigo-500/20 border border-purple-500/30 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
-                ✨
+                ♡
               </div>
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-widest text-purple-400">

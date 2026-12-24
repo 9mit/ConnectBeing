@@ -14,7 +14,7 @@ const DEFAULT_ACHIEVEMENTS = [
   { code: "first_movie", title: "Theater for Two", description: "Completed your first MadLove Together movie night.", icon: "🍿", tier: "bronze" },
   { code: "first_memory", title: "Captured Forever", description: "Preserved a precious photo memory in your vault.", icon: "📷", tier: "silver" },
   { code: "quiz_master", title: "Mind Readers", description: "Completed a daily connection quiz together.", icon: "❓", tier: "silver" },
-  { code: "streak_7", title: "7-Day Constellation", description: "Kept your couple digital pet thriving for a full week.", icon: "✨", tier: "gold" },
+  { code: "streak_7", title: "7-Day Constellation", description: "Kept your couple digital pet thriving for a full week.", icon: "🔥", tier: "gold" },
   { code: "time_capsule_sealed", title: "Secret Keepers", description: "Sealed a message into the future in a time capsule.", icon: "⏳", tier: "gold" },
   { code: "eternal_bond", title: "Celestial Synchrony", description: "Achieved 100% compatibility synergy across all connection rituals.", icon: "👑", tier: "celestial" },
 ];

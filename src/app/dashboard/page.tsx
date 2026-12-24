@@ -1,14 +1,11 @@
-import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 
-import { getInsightsAction, getRecentEventsAction, refreshInsightsAction } from "@/actions/insights";
+import { getInsightsAction, getRecentEventsAction } from "@/actions/insights";
 import { getCurrentMoodsAction } from "@/actions/mood";
 import { getPetStateAction } from "@/actions/pet";
 import { AppShell } from "@/components/app-shell";
 import { VerificationBanner } from "@/components/verification-banner";
-import { db } from "@/db";
-import { users } from "@/db/schema";
-import { redirectPathForAuthError, requireOnboardedUser } from "@/lib/auth";
+import { getAuthenticatedUserContext } from "@/lib/auth";
 import { daysBetween, formatDaysTogether } from "@/lib/format";
 import { BRAND } from "@/lib/brand";
 import { DashboardClient } from "./DashboardClient";
@@ -21,36 +18,25 @@ export const metadata = {
 };
 
 export default async function DashboardPage() {
-  let user;
-  try {
-    user = await requireOnboardedUser();
-  } catch (error) {
-    redirect(redirectPathForAuthError(error));
-  }
+  const ctx = await getAuthenticatedUserContext();
+  if (ctx.onboardingStatus === "unauthenticated" || !ctx.user) redirect("/login");
+  if (ctx.onboardingStatus === "needs_profile") redirect("/onboarding");
+  if (ctx.onboardingStatus === "unpaired" || !ctx.activeCouple) redirect("/invite");
 
-  if (!user.coupleId || !user.couple) redirect("/invite");
+  const { user, activeCouple, partner } = ctx;
 
-  const partnerId =
-    user.couple.userAId === user.id ? user.couple.userBId : user.couple.userAId;
-
-  const [moods, pet, insights, partner, recentUs] = await Promise.all([
+  const [moods, pet, insights, recentUs] = await Promise.all([
     getCurrentMoodsAction(),
     getPetStateAction(),
     getInsightsAction(),
-    db.query.users.findFirst({
-      where: eq(users.id, partnerId),
-      with: { onboardingProfile: true },
-    }),
     getRecentEventsAction(),
   ]);
 
-  // Non-blocking: Generate initial AI insight in background if not yet generated
-  if (insights.ok && !insights.data.insight) {
-    void refreshInsightsAction().catch(() => {});
-  }
+  // Note: Do NOT trigger fire-and-forget DB writes here in serverless SSR —
+  // /insights allows explicit refresh without competing for the request DB pool.
   const insightResult = insights;
 
-  const togetherSince = user.couple.anniversaryDate ?? user.couple.createdAt;
+  const togetherSince = activeCouple.anniversaryDate ?? activeCouple.createdAt;
   const daysTogether = daysBetween(togetherSince);
 
   const data = {
@@ -58,14 +44,14 @@ export default async function DashboardPage() {
     pet,
     insightResult,
     recentUs,
-    partnerName: partner?.onboardingProfile?.name ?? null,
+    partnerName: partner?.profile?.name ?? null,
     daysTogetherLabel: formatDaysTogether(daysTogether),
     daysTogether,
   };
 
   return (
-    <AppShell coupleId={user.couple.id} userId={user.id}>
-      <VerificationBanner couple={user.couple} />
+    <AppShell coupleId={activeCouple.id} userId={user.id}>
+      <VerificationBanner couple={activeCouple} />
       <DashboardClient data={data} />
     </AppShell>
   );

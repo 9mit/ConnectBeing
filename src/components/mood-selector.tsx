@@ -15,7 +15,7 @@ const MOODS = [
   { value: "happy", label: "Happy", emoji: "😊" },
   { value: "cuddles", label: "Cuddles", emoji: "🤗" },
   { value: "space", label: "Space", emoji: "🧘" },
-  { value: "excited", label: "Excited", emoji: "✨" },
+  { value: "excited", label: "Excited", emoji: "🎉" },
   { value: "low", label: "Low", emoji: "😔" },
 ] as const;
 

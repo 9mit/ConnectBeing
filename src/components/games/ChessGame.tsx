@@ -190,7 +190,7 @@ export function ChessGame({
         getOrCreateGameSessionAction({
           gameType: "chess",
           forceNew: true,
-          swapSides: true,
+          swapSides: Boolean(state.result) && myColor === "w",
         }),
       );
       if (!res.ok) {

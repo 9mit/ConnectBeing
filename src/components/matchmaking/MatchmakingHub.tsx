@@ -392,7 +392,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
       <div className="max-w-2xl mx-auto space-y-8 py-8">
         <div className="text-center space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/[0.1] bg-[#0e1015] text-[11px] font-bold uppercase tracking-widest text-amber-300">
-            <span>✨</span> Privacy-First Compatibility
+            Privacy-First Compatibility
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-300 to-amber-500 font-display">
             “I Wanna Try My Luck”
@@ -442,7 +442,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
               onClick={() => handleConsent(true)}
               className="flex-1 py-3.5 px-6 rounded-2xl border border-amber-200/25 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-bold text-xs uppercase tracking-widest hover:brightness-110 transition-all shadow-[0_0_20px_rgba(212,175,55,0.3)] disabled:opacity-50"
             >
-              {pending ? "Setting up..." : "Opt-In & Enter Discovery ✨"}
+              {pending ? "Setting up..." : "Opt-In & Enter Discovery"}
             </button>
             <Link
               href="/invite"
@@ -499,7 +499,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
                 : "text-slate-400 hover:text-slate-200"
             }`}
           >
-            Discover ✨
+            Discover
           </button>
           <button
             onClick={() => {
@@ -800,7 +800,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
                     <div className="pb-3 border-b border-white/[0.07] flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <div className="w-8 h-8 rounded-full bg-amber-500/20 border border-white/[0.1] flex items-center justify-center text-xs">
-                          ✨
+                          💬
                         </div>
                         <div>
                           <h3 className="text-xs font-bold text-white">Safe Introduction Chat</h3>

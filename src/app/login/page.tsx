@@ -58,7 +58,7 @@ export default async function LoginPage({
             className="w-full mb-6 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-4 text-xs font-mono text-emerald-300 text-center"
             role="status"
           >
-            ✦ Check your inbox to confirm your email if requested, then sign in.
+            Check your inbox to confirm your email if requested, then sign in.
           </div>
         )}
 

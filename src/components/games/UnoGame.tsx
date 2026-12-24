@@ -248,7 +248,7 @@ export function UnoGame({
         getOrCreateGameSessionAction({
           gameType: "uno",
           forceNew: true,
-          swapSides: true,
+          swapSides: Boolean(view.winner) && view.mySeat === "a",
         }),
       );
       if (!res.ok) {

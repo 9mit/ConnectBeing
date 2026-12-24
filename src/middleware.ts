@@ -35,8 +35,24 @@ export async function middleware(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
   let response = NextResponse.next({ request });
 
-  // 1. Supabase SSR session refresh & cookie synchronization
-  // PERFORMANCE CRITICAL: Never block internal RSC navigations or prefetch requests on remote Supabase auth HTTP calls.
+  // 1. Validate custom HMAC JWT session token FIRST (zero network round-trip, ~0.1ms)
+  const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
+  const session = token ? await verifyAuthToken(token) : null;
+
+  // Stale or invalid session token detected: purge cookie
+  if (token && !session) {
+    response.cookies.set(AUTH_COOKIE_NAME, "", {
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 0,
+    });
+  }
+
+  // 2. Supabase SSR session refresh — ONLY when no valid HMAC app session exists.
+  //    Never block already-authenticated page loads on a remote Supabase Auth HTTPS call,
+  //    and cap any refresh attempt tightly so slow/unreachable Auth never stalls rendering.
   const isRscRequest = request.headers.get("RSC") === "1" || searchParams.has("_rsc");
   const isPrefetch =
     request.headers.get("purpose") === "prefetch" ||
@@ -49,7 +65,7 @@ export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  if (url && anonKey && hasSupabaseCookie && !isRscRequest && !isPrefetch) {
+  if (!session && url && anonKey && hasSupabaseCookie && !isRscRequest && !isPrefetch && isPublic(pathname)) {
     try {
       const supabase = createServerClient(url, anonKey, {
         cookies: {
@@ -68,26 +84,13 @@ export async function middleware(request: NextRequest) {
         },
       });
 
-      // Refreshes session tokens if expired/near expiry on full document requests
-      await supabase.auth.getUser();
+      await Promise.race([
+        supabase.auth.getUser(),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]);
     } catch {
-      // Ignore network errors during background refresh
+      // Ignore network/timeout errors during background refresh
     }
-  }
-
-  // 2. Validate custom HMAC JWT session token
-  const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
-  const session = token ? await verifyAuthToken(token) : null;
-
-  // Stale or invalid session token detected: purge cookie
-  if (token && !session) {
-    response.cookies.set(AUTH_COOKIE_NAME, "", {
-      path: "/",
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 0,
-    });
   }
 
   // Auth pages resolve the DB-backed session themselves, including revocation.

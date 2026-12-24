@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { clientAction } from "@/lib/client-action";
 import { authorizeRealtimeTopicAction } from "@/actions/realtime-auth";
-import { getGameSessionAction } from "@/actions/games";
+import { getGameSessionAction, syncActiveGameAction } from "@/actions/games";
 import {
   GAME_REACTIONS,
   type GameReaction,
@@ -37,7 +37,8 @@ export function useGameRealtime({
   onRemoteSession,
   onRematchRequest,
 }: UseGameRealtimeOptions) {
-  const [partnerPresent, setPartnerPresent] = useState(false);
+  const [rtPartnerPresent, setRtPartnerPresent] = useState(false);
+  const [serverPartnerPresent, setServerPartnerPresent] = useState(false);
   const [channelReady, setChannelReady] = useState(false);
   const [reactions, setReactions] = useState<FloatingReaction[]>([]);
 
@@ -48,6 +49,7 @@ export function useGameRealtime({
   onRemoteRef.current = onRemoteSession;
   const onRematchRef = useRef(onRematchRequest);
   onRematchRef.current = onRematchRequest;
+  const syncInFlightRef = useRef(false);
 
   const pushReaction = useCallback((emoji: GameReaction, fromPartner: boolean) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -59,18 +61,55 @@ export function useGameRealtime({
     }, 2200);
   }, []);
 
+  // Fetches specific session ID (used on direct broadcast signal)
   const fetchLatest = useCallback(async (sessionId?: string) => {
     const targetId = sessionId ?? sessionRef.current?.id;
     if (!targetId) return;
     const res = await clientAction(() => getGameSessionAction({ sessionId: targetId }));
     if (res.ok) {
       const current = sessionRef.current;
-      if (!current || res.data.session.id !== current.id || res.data.session.version > current.version) {
+      if (
+        !current ||
+        res.data.session.id !== current.id ||
+        res.data.session.version > current.version
+      ) {
         onRemoteRef.current(res.data.session);
       }
     }
   }, []);
 
+  // Reliable hybrid sync: catches missed broadcasts, new rematches, AND updates Redis presence!
+  const syncActive = useCallback(async () => {
+    if (syncInFlightRef.current) return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    syncInFlightRef.current = true;
+    try {
+      const current = sessionRef.current;
+      const res = await clientAction(() =>
+        syncActiveGameAction({
+          gameType,
+          knownSessionId: current?.id,
+          knownVersion: current?.version ?? 0,
+        }),
+      );
+      if (res.ok) {
+        setServerPartnerPresent(res.data.partnerPresent);
+        if (res.data.changed && res.data.session) {
+          const incoming = res.data.session;
+          if (!current || incoming.id !== current.id || incoming.version > current.version) {
+            onRemoteRef.current(incoming);
+            if (current && incoming.id !== current.id) {
+              onRematchRef.current?.(incoming.id);
+            }
+          }
+        }
+      }
+    } finally {
+      syncInFlightRef.current = false;
+    }
+  }, [gameType]);
+
+  // 1. Private Supabase Realtime channel (sub-50ms live updates when connected)
   useEffect(() => {
     let disposed = false;
     let supabase: ReturnType<typeof createClient>;
@@ -87,7 +126,10 @@ export function useGameRealtime({
     channelRef.current = channel;
 
     void clientAction(() => authorizeRealtimeTopicAction(topic)).then((auth) => {
-      if (disposed || !auth.ok) return;
+      if (disposed || !auth.ok) {
+        setChannelReady(false);
+        return;
+      }
 
       channel
         .on("broadcast", { event: "game:update" }, ({ payload }: { payload: Record<string, unknown> }) => {
@@ -96,7 +138,6 @@ export function useGameRealtime({
           const incomingId = typeof payload?.sessionId === "string" ? payload.sessionId : null;
           const incomingVersion = typeof payload?.version === "number" ? payload.version : 0;
 
-          // If this is a new session / rematch started by partner, switch to it cleanly
           if (incomingId && sessionRef.current && incomingId !== sessionRef.current.id) {
             void fetchLatest(incomingId);
             onRematchRef.current?.(incomingId);
@@ -114,7 +155,6 @@ export function useGameRealtime({
               (!sessionRef.current || candidate.version > sessionRef.current.version)
             ) {
               onRemoteRef.current(candidate);
-              // Gap detection safety: if version jumped by more than 1, reconcile with server
               if (sessionRef.current && candidate.version > sessionRef.current.version + 1) {
                 void fetchLatest(candidate.id);
               }
@@ -148,7 +188,7 @@ export function useGameRealtime({
           const others = Object.keys(state).filter(
             (key) => key !== `${userId}:${gameType}` && key.endsWith(`:${gameType}`),
           );
-          setPartnerPresent(others.length > 0);
+          setRtPartnerPresent(others.length > 0);
         })
         .subscribe(async (status: string) => {
           if (disposed) return;
@@ -163,30 +203,33 @@ export function useGameRealtime({
 
     const handleReconnect = () => {
       if (document.visibilityState === "visible") {
-        void fetchLatest();
+        void syncActive();
       }
     };
     document.addEventListener("visibilitychange", handleReconnect);
     window.addEventListener("online", handleReconnect);
+    window.addEventListener("focus", handleReconnect);
 
     return () => {
       disposed = true;
       document.removeEventListener("visibilitychange", handleReconnect);
       window.removeEventListener("online", handleReconnect);
+      window.removeEventListener("focus", handleReconnect);
       channelRef.current = null;
       setChannelReady(false);
       void supabase.removeChannel(channel);
     };
-  }, [coupleId, userId, gameType, fetchLatest, pushReaction]);
+  }, [coupleId, userId, gameType, fetchLatest, syncActive, pushReaction]);
 
-  // Lightweight fallback sync ONLY when Realtime socket isn't connected
+  // 2. Reliable Redis/DB sync heartbeat — fast (1.4s) when WebSocket isn't subscribed, gentle (6s) when healthy
   useEffect(() => {
-    if (channelReady) return;
+    void syncActive();
+    const intervalMs = channelReady ? 6000 : 1400;
     const timer = setInterval(() => {
-      void fetchLatest();
-    }, 3500);
+      void syncActive();
+    }, intervalMs);
     return () => clearInterval(timer);
-  }, [channelReady, fetchLatest]);
+  }, [channelReady, syncActive]);
 
   const broadcastMove = useCallback(
     (updatedSession: GameSessionDTO, isSecretState: boolean) => {
@@ -248,12 +291,12 @@ export function useGameRealtime({
   );
 
   return {
-    partnerPresent,
+    partnerPresent: rtPartnerPresent || serverPartnerPresent,
     channelReady,
     reactions,
     broadcastMove,
     broadcastNewGame,
     sendReaction,
-    refreshSession: fetchLatest,
+    refreshSession: syncActive,
   };
 }

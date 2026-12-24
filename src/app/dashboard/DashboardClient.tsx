@@ -85,7 +85,7 @@ type DashboardProps = {
 const MOOD_OPTIONS = [
   { value: "happy", label: "Happy", emoji: "😊" },
   { value: "cuddles", label: "Cuddly", emoji: "🤍" },
-  { value: "excited", label: "Excited", emoji: "✨" },
+  { value: "excited", label: "Excited", emoji: "🎉" },
   { value: "space", label: "Space", emoji: "🌙" },
   { value: "low", label: "Low", emoji: "🌧️" },
 ] as const;
@@ -123,8 +123,14 @@ export function DashboardClient({ data }: DashboardProps) {
     daysTogether,
   } = data;
   const { partnerOnline, nudgePartner, nudgePending } = usePresence();
-  const { pet: livePet } = usePet();
+  const { pet: livePet, hydratePet } = usePet();
   const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    if (pet.ok && "species" in pet.data && "emotion" in pet.data) {
+      hydratePet(pet.data as Parameters<typeof hydratePet>[0]);
+    }
+  }, [pet, hydratePet]);
   const [nudgeToast, setNudgeToast] = useState<string | null>(null);
   const [currentMineMood, setCurrentMineMood] = useState<string | null>(
     moods.ok ? moods.data.mine?.mood ?? null : null,

@@ -31,7 +31,7 @@ export function InteractivePreview() {
     },
     {
       sender: "you",
-      text: "Snacks ready. Joining our space now ✨",
+      text: "Snacks ready. Joining our space now",
       time: "8:43 PM",
     },
   ]);
@@ -421,7 +421,7 @@ export function InteractivePreview() {
                       {[
                         { id: "calm", label: "Quiet Evening ☕" },
                         { id: "voice", label: "Need Voice 🎙️" },
-                        { id: "inspired", label: "Inspired ✨" },
+                        { id: "inspired", label: "Inspired" },
                         { id: "cuddle", label: "Warmth 🤍" },
                       ].map((v) => (
                         <button

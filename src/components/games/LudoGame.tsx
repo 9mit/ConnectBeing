@@ -155,7 +155,7 @@ export function LudoGame({
         getOrCreateGameSessionAction({
           gameType: "ludo",
           forceNew: true,
-          swapSides: true,
+          swapSides: state.phase === "over" && myColor === "rose",
         }),
       );
       if (!res.ok) {

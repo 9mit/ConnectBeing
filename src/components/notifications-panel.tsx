@@ -23,7 +23,7 @@ const FILTER_TAGS = [
   { value: "calendar", label: "📅 Dates & Plans" },
   { value: "nudge", label: "🔔 Nudges" },
   { value: "quiz", label: "❓ Quizzes" },
-  { value: "achievement", label: "✨ Trophies" },
+  { value: "achievement", label: "Trophies" },
 ] as const;
 
 function getNotificationIcon(kind: string) {

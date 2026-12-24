@@ -109,30 +109,47 @@ export async function getInsightsAction(): Promise<
       });
     }
 
-    const snapshot = await runRelationshipIntelligence(couple.id);
-
+    // Return instant starter snapshot when no cached insight row exists yet,
+    // avoiding a heavy 12+ query synchronous RIE pass during SSR page loads.
+    // Callers (e.g. DashboardPage / /insights) trigger refreshInsightsAction() asynchronously.
     return ok({
-      insight: row
-        ? {
-            archetype: row.archetype,
-            strengths: row.strengths,
-            growthAreas: row.growthAreas,
-            suggestedTheme: row.suggestedTheme,
-            dailyTaskStyle: row.dailyTaskStyle,
-          }
-        : {
-            archetype: snapshot.persona.archetype,
-            strengths: snapshot.persona.strengths,
-            growthAreas: snapshot.persona.growth_areas,
-            suggestedTheme: snapshot.persona.suggested_theme,
-            dailyTaskStyle: snapshot.persona.daily_task_style,
-          },
-      dailyInsights: snapshot.insights,
-      discussionPrompts: snapshot.discussionPrompts,
-      compatibility: snapshot.compatibility,
-      recommendations: snapshot.recommendations,
+      insight: null,
+      dailyInsights: [
+        "Your sanctuary is warming up — check in with a mood or message to weave fresh insights.",
+        "Shared evenings remain the strongest anchor for lasting connection.",
+      ],
+      discussionPrompts: [
+        "What is one small thing I did this week that made you smile?",
+        "What is a shared adventure we should begin planning?",
+        "How can I best support your world today?",
+      ],
+      compatibility: {
+        communication: 82,
+        qualityTime: 86,
+        planning: 76,
+        consistency: 80,
+        sharedInterests: 78,
+        overall: 81,
+      },
+      recommendations: [
+        {
+          category: "Ritual",
+          title: "Private Cinema Night",
+          description: "Sync a favorite film or show in your Together room.",
+          reason: "Shared rituals build effortless momentum.",
+        },
+        {
+          category: "Play",
+          title: "Rematch in the Games Lounge",
+          description: "Challenge your partner to real-time Chess, Ludo, Snakes & Ladders, or Uno.",
+          reason: "Playful rivalry strengthens closeness.",
+        },
+      ],
       habits: {
-        suggestions: snapshot.habits.suggestions ?? [],
+        suggestions: [
+          "Send an unprompted thinking-of-you ping before sunset",
+          "Exchange a daily check-in mood word",
+        ],
       },
     });
   } catch (e) {

@@ -58,7 +58,7 @@ function getEmotionDisplay(emotion: PetEmotion): {
       };
     case "playful":
       return {
-        emoji: "✨",
+        emoji: "🎉",
         label: "Playful & Bouncy",
         pillClass: "border-emerald-400/35 bg-emerald-500/15 text-emerald-200",
       };

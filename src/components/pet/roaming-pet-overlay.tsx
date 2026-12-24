@@ -44,7 +44,7 @@ function getEmotionBadge(emotion: PetEmotion): { emoji: string; label: string } 
     case "happy":
       return { emoji: "😊", label: "Happy" };
     case "playful":
-      return { emoji: "✨", label: "Playful" };
+      return { emoji: "🎉", label: "Playful" };
     case "calm":
       return { emoji: "🌿", label: "Calm" };
     case "sleepy":
@@ -115,7 +115,7 @@ export function RoamingPetOverlay({ isTheaterMode = false }: { isTheaterMode?: b
       else if (e === "sulking") setBubble("Hmph… be gentle 😿");
       else if (e === "sleepy") setBubble("Zzz… 💤");
       else if (e === "ecstatic") setBubble("Love you both! ♥");
-      else if (e === "playful") setBubble("Catch me! ✨");
+      else if (e === "playful") setBubble("Catch me!");
       else return;
       setTimeout(() => setBubble(null), 2600);
     }, 18000);
