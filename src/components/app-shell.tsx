@@ -25,6 +25,7 @@ import {
   Phone,
   MapPin,
   Palette,
+  Gamepad2,
   Settings,
   Lock,
   Shield,
@@ -43,10 +44,10 @@ const AppShellContext = createContext<boolean>(false);
 
 const primaryNavItems = [
   { href: "/dashboard", label: "Home", icon: Home },
+  { href: "/games", label: "Games", icon: Gamepad2 },
   { href: "/together", label: "Together", icon: Film },
   { href: "/chat", label: "Chat", icon: MessageSquare },
   { href: "/memories", label: "Memories", icon: ImageIcon },
-  { href: "/timeline", label: "Timeline", icon: Clock },
 ];
 
 const sanctuaryMenuGroups = [
@@ -65,7 +66,9 @@ const sanctuaryMenuGroups = [
   {
     title: "Shared Space & Tools",
     links: [
+      { href: "/games", label: "Games Lounge", icon: Gamepad2 },
       { href: "/doodle", label: "Doodle Canvas", icon: Palette },
+      { href: "/timeline", label: "Timeline", icon: Clock },
       { href: "/call", label: "Voice Room", icon: Phone },
       { href: "/location", label: "Location", icon: MapPin },
       { href: "/search", label: "Archive Search", icon: Search },
@@ -241,7 +244,7 @@ function DrawerItemLink({
       onClick={() => onSelect(item.href)}
       className={`flex items-center justify-between p-2.5 rounded-xl border transition-all ${
         isActive
-          ? "border-amber-400/40 bg-amber-400/[0.08] text-amber-100"
+          ? "border-amber-200/35 bg-amber-400/[0.08] text-amber-100"
           : "border-white/[0.05] bg-white/[0.02] text-zinc-300 hover:bg-white/[0.05] hover:text-white"
       }`}
     >

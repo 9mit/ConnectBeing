@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { onboardingProfiles, users } from "@/db/schema";
+import { isUserInActiveCouple } from "@/features/matchmaking";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { requireAppUser } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
@@ -61,11 +62,7 @@ export async function completeOnboardingAction(
       return ok({ redirectTo: `/invite/${encodeURIComponent(pendingToken)}` });
     }
 
-    const refreshedUser = await db.query.users.findFirst({
-      where: eq(users.id, user.id),
-    });
-
-    if (refreshedUser?.coupleId || user.coupleId) {
+    if (await isUserInActiveCouple(user.id)) {
       return ok({ redirectTo: "/dashboard" });
     }
 

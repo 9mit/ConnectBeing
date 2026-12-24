@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Lock, Heart } from "lucide-react";
+import { ShieldCheck, Lock, Heart } from "lucide-react";
 
 import { LANDING_CHAPTERS } from "@/content/site";
 import { BeginStoryButton } from "../ui/BeginStoryButton";

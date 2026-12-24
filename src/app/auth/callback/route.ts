@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { isUserInActiveCouple } from "@/features/matchmaking";
 import {
   redeemPendingInvites,
   resolvePostLoginDestination,
@@ -90,10 +91,11 @@ export async function GET(request: NextRequest) {
 
     appUser = await redeemPendingInvites(appUser, email);
 
+    const hasActiveCouple = await isUserInActiveCouple(appUser.id);
     const destination =
       next === "/update-password"
         ? "/update-password"
-        : resolvePostLoginDestination(appUser, next);
+        : resolvePostLoginDestination(appUser, next, hasActiveCouple);
 
     const response = NextResponse.redirect(absoluteRedirect(destination));
     applyCookies(response, pendingCookies);

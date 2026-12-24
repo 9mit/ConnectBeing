@@ -13,12 +13,19 @@ export interface CompatibilityVector {
   behavior: number;      // 0 to 1
 }
 
-export type CompatibilityLevel = "Moderate" | "High" | "Strong" | "Very High";
+export type CompatibilityLevel =
+  | "Low"
+  | "Moderate"
+  | "Strong"
+  | "High"
+  | "Very High";
 
 export interface CompatibilityResult {
-  overallScore: number; // 0 to 100
+  overallScore: number; // 0 to 100 (honest un-floored score)
   confidenceScore: number; // 0 to 1
   compatibilityLevel: CompatibilityLevel;
+  eligible: boolean;
+  ineligibilityReasons: string[];
   vector: CompatibilityVector;
   reasons: string[];
 }
@@ -32,8 +39,45 @@ export interface PrivacySafeMatchCard {
   personalityTraits: string[];
   communicationStyle: string;
   relationshipGoals: string;
+  compatibilityScore: number;
   compatibilityLevel: CompatibilityLevel;
   matchReasons: string[];
+}
+
+export type MatchmakingDiscoveryOutcome =
+  | "candidate_found"
+  | "paired"
+  | "disabled"
+  | "paused"
+  | "quarantined"
+  | "awaiting_mutual"
+  | "no_compatible_candidates"
+  | "no_candidates";
+
+export interface MatchmakingStatusSummary {
+  hasProfile: boolean;
+  enabled: boolean;
+  paused: boolean;
+  isAlreadyPaired: boolean;
+  isQuarantined: boolean;
+  age?: number;
+  countryCode?: string;
+  connectionCount: number;
+  interestsSentCount: number;
+  savedLaterCount: number;
+  profileComplete: boolean;
+}
+
+export interface MatchmakingDiscoveryState {
+  candidate: PrivacySafeMatchCard | null;
+  status: MatchmakingDiscoveryOutcome;
+  message: string;
+  waitingSummary: {
+    connectionCount: number;
+    interestsSentCount: number;
+    savedLaterCount: number;
+    evaluatedPoolSize: number;
+  };
 }
 
 export interface MatchmakingProfileInput {

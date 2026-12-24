@@ -47,7 +47,7 @@ export function OnboardingForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-xl space-y-6 rounded-3xl glass-panel p-8 border border-amber-500/30 bg-purple-950/50 shadow-[0_0_35px_rgba(212,175,55,0.15)]">
+    <form onSubmit={onSubmit} className="mx-auto max-w-xl space-y-6 rounded-3xl glass-panel p-8 border border-white/[0.1] bg-[#0e1015] shadow-[0_0_35px_rgba(212,175,55,0.15)]">
       <div className="grid gap-6 md:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor="onboarding-name" className="text-xs font-semibold uppercase tracking-wider text-amber-300">Name</label>
@@ -57,7 +57,7 @@ export function OnboardingForm() {
             type="text"
             required
             placeholder="Your name"
-            className="w-full rounded-xl border border-amber-500/30 bg-purple-950/40 px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-purple-900/60 transition-all"
+            className="w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-white/[0.06] transition-all"
           />
         </div>
         <div className="space-y-1.5">
@@ -66,7 +66,7 @@ export function OnboardingForm() {
             id="onboarding-country"
             name="countryCode"
             defaultValue="IN"
-            className="w-full rounded-xl border border-amber-500/30 bg-purple-950/80 px-4 py-3 text-base text-slate-100 focus:outline-none focus:border-amber-400 focus:bg-purple-900/90 transition-all"
+            className="w-full rounded-xl border border-white/[0.1] bg-[#12141c]/95 px-4 py-3 text-base text-slate-100 focus:outline-none focus:border-amber-400 focus:bg-white/[0.06] transition-all"
           >
             <option value="IN">India (IN)</option>
             <option value="US">United States (US)</option>
@@ -94,7 +94,7 @@ export function OnboardingForm() {
             max={120}
             required
             placeholder="24"
-            className="w-full rounded-xl border border-amber-500/30 bg-purple-950/40 px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-purple-900/60 transition-all"
+            className="w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-white/[0.06] transition-all"
           />
         </div>
         <div className="space-y-1.5">
@@ -105,7 +105,7 @@ export function OnboardingForm() {
             type="text"
             required
             placeholder="female / male / non-binary"
-            className="w-full rounded-xl border border-amber-500/30 bg-purple-950/40 px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-purple-900/60 transition-all"
+            className="w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-white/[0.06] transition-all"
           />
         </div>
       </div>
@@ -118,7 +118,7 @@ export function OnboardingForm() {
           type="text"
           required
           placeholder="reading, cooking, movies"
-          className="w-full rounded-xl border border-amber-500/30 bg-purple-950/40 px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-purple-900/60 transition-all"
+          className="w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-white/[0.06] transition-all"
         />
       </div>
 
@@ -130,7 +130,7 @@ export function OnboardingForm() {
           type="text"
           required
           placeholder="quality time, words of affirmation"
-          className="w-full rounded-xl border border-amber-500/30 bg-purple-950/40 px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-purple-900/60 transition-all"
+          className="w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-white/[0.06] transition-all"
         />
       </div>
 
@@ -143,7 +143,7 @@ export function OnboardingForm() {
           maxLength={500}
           rows={3}
           placeholder="Describe your personality, what gets you excited, and how you show affection..."
-          className="w-full rounded-xl border border-amber-500/30 bg-purple-950/40 px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-purple-900/60 transition-all resize-none"
+          className="w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-white/[0.06] transition-all resize-none"
         />
       </div>
 
@@ -156,7 +156,7 @@ export function OnboardingForm() {
           maxLength={500}
           rows={3}
           placeholder="Describe what traits you cherish most in your partner..."
-          className="w-full rounded-xl border border-amber-500/30 bg-purple-950/40 px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-purple-900/60 transition-all resize-none"
+          className="w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-white/[0.06] transition-all resize-none"
         />
       </div>
 
@@ -169,7 +169,7 @@ export function OnboardingForm() {
       <button
         type="submit"
         disabled={pending}
-        className="w-full mt-2 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 py-3.5 text-sm font-extrabold text-purple-950 hover:from-amber-300 hover:to-amber-500 disabled:opacity-60 transition-all shadow-[0_0_20px_rgba(212,175,55,0.35)]"
+        className="w-full mt-2 rounded-xl bg-gradient-to-r from-[#f7f6f2] via-[#f2ede2] to-[#e6d7bc] py-3.5 text-sm font-extrabold text-[#07080b] hover:from-white hover:to-[#f5e9d3] disabled:opacity-60 transition-all shadow-[0_0_20px_rgba(212,175,55,0.35)]"
       >
         {pending ? "Creating Profile..." : "Save and Continue"}
       </button>

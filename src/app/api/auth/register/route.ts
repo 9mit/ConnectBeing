@@ -92,12 +92,15 @@ export async function POST(request: NextRequest) {
       });
 
       if (error) {
+        const rawMsg = error.message || "Unable to create account. Please try again.";
+        const message = /fetch failed|econnreset|enotfound|etimedout/i.test(rawMsg)
+          ? "Cannot reach authentication server. Your Supabase project may be paused or unreachable."
+          : rawMsg;
         return NextResponse.json(
           {
             ok: false,
             error: {
-              message:
-                error.message || "Unable to create account. Please try again.",
+              message,
             },
           },
           { status: 400 },

@@ -40,12 +40,12 @@ export function InviteAcceptCard({ token, partnerName }: InviteAcceptCardProps) 
 
   if (success) {
     return (
-      <div className="w-full max-w-md mx-auto p-8 rounded-3xl border border-amber-500/50 bg-gradient-to-b from-purple-950/90 to-[#0c0418] text-center space-y-5 shadow-[0_0_40px_rgba(212,175,55,0.3)] animate-in fade-in zoom-in-95 duration-500">
+      <div className="w-full max-w-md mx-auto p-8 rounded-3xl border border-amber-200/25 bg-gradient-to-b from-purple-950/90 to-[#0c0418] text-center space-y-5 shadow-[0_0_40px_rgba(212,175,55,0.3)] animate-in fade-in zoom-in-95 duration-500">
         <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-rose-500 to-amber-400 border border-amber-300 flex items-center justify-center text-3xl mx-auto shadow-[0_0_25px_rgba(244,63,94,0.4)] animate-bounce">
           ❤️
         </div>
         <div className="space-y-2">
-          <h2 className="text-2xl font-extrabold text-white font-display text-glow-gold">
+          <h2 className="text-2xl font-extrabold text-white font-display">
             Sanctuary Connected!
           </h2>
           <p className="text-sm text-slate-300">
@@ -57,19 +57,19 @@ export function InviteAcceptCard({ token, partnerName }: InviteAcceptCardProps) 
   }
 
   return (
-    <div className="w-full max-w-md mx-auto p-8 rounded-3xl border border-amber-500/30 bg-gradient-to-b from-purple-950/80 via-[#0d041c]/90 to-[#07020f] backdrop-blur-2xl shadow-[0_0_40px_rgba(212,175,55,0.15)] space-y-6 text-center">
+    <div className="w-full max-w-md mx-auto p-8 rounded-3xl border border-white/[0.1] bg-gradient-to-b from-purple-950/80 via-[#0d041c]/90 to-[#07020f] backdrop-blur-2xl shadow-[0_0_40px_rgba(212,175,55,0.15)] space-y-6 text-center">
       {/* Icon Badge */}
-      <div className="relative mx-auto w-20 h-20 rounded-2xl bg-gradient-to-br from-rose-500/20 via-purple-500/20 to-amber-500/20 border border-amber-500/30 flex items-center justify-center shadow-inner">
+      <div className="relative mx-auto w-20 h-20 rounded-2xl bg-gradient-to-br from-rose-500/20 via-purple-500/20 to-amber-500/20 border border-white/[0.1] flex items-center justify-center shadow-inner">
         <Heart className="w-10 h-10 text-rose-400 fill-rose-400/30 animate-pulse" />
         <Sparkles className="w-5 h-5 text-amber-300 absolute -top-1 -right-1" />
       </div>
 
       {/* Header */}
       <div className="space-y-2">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 text-[11px] font-bold uppercase tracking-widest text-amber-300">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/[0.1] bg-amber-500/10 text-[11px] font-bold uppercase tracking-widest text-amber-300">
           <ShieldCheck className="w-3.5 h-3.5" /> Private Invitation
         </div>
-        <h2 className="text-3xl font-extrabold text-white font-display tracking-tight text-glow-gold">
+        <h2 className="text-3xl font-extrabold text-white font-display tracking-tight">
           Join {partnerName}
         </h2>
         <p className="text-sm text-slate-300 leading-relaxed max-w-xs mx-auto">
@@ -106,7 +106,7 @@ export function InviteAcceptCard({ token, partnerName }: InviteAcceptCardProps) 
         type="button"
         disabled={pending}
         onClick={handleAccept}
-        className="w-full py-4 px-6 rounded-2xl border border-amber-400/80 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-slate-950 font-extrabold text-sm uppercase tracking-wider hover:brightness-110 disabled:opacity-50 transition-all flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(212,175,55,0.35)] active:scale-[0.99]"
+        className="w-full py-4 px-6 rounded-2xl border border-amber-400/80 bg-gradient-to-r from-[#f7f6f2] via-[#f2ede2] to-[#e6d7bc] text-slate-950 font-extrabold text-sm uppercase tracking-wider hover:brightness-110 disabled:opacity-50 transition-all flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(212,175,55,0.35)] active:scale-[0.99]"
       >
         <span>{pending ? "Connecting Relationship…" : "Join Our Story"}</span>
         <ArrowRight className="w-4 h-4 text-slate-950" />

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { isUserInActiveCouple } from "@/features/matchmaking";
 import {
   redeemPendingInvites,
   resolvePostLoginDestination,
@@ -120,7 +121,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    let { data, error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password: parsed.data.password,
     });
@@ -195,7 +196,8 @@ export async function POST(request: NextRequest) {
       .where(eq(users.id, appUser.id));
 
     appUser = await redeemPendingInvites(appUser, email);
-    const destination = resolvePostLoginDestination(appUser, nextRaw);
+    const hasActiveCouple = await isUserInActiveCouple(appUser.id);
+    const destination = resolvePostLoginDestination(appUser, nextRaw, hasActiveCouple);
 
     let token: string;
     try {

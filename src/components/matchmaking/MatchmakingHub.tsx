@@ -15,42 +15,44 @@ import {
   MapPin,
   MessageCircle,
   Flag,
-  UserX,
   Send,
   Pause,
-  Play,
   CheckCircle2,
 } from "lucide-react";
 
 import {
   setMatchmakingConsentAction,
   setMatchmakingPausedAction,
-  getNextCandidateAction,
+  getMatchmakingProfileAction,
+  saveMatchmakingProfileAction,
+  getDiscoveryStateAction,
   respondToCandidateAction,
   getConnectionsAction,
   getConnectionMessagesAction,
   sendConnectionMessageAction,
   reportAndBlockCandidateAction,
+  reportAndBlockConnectionAction,
 } from "@/actions/matchmaking";
-import { PrivacySafeMatchCard } from "@/features/matchmaking";
+import type {
+  MatchmakingDiscoveryState,
+  MatchmakingStatusSummary,
+  PrivacySafeMatchCard,
+} from "@/features/matchmaking";
 import { BRAND } from "@/lib/brand";
 
 interface Props {
-  initialStatus: {
-    hasProfile: boolean;
-    enabled: boolean;
-    paused: boolean;
-    age?: number;
-    countryCode?: string;
-  };
+  initialStatus: MatchmakingStatusSummary;
 }
 
 export function MatchmakingHub({ initialStatus }: Props) {
   const [enabled, setEnabled] = useState(initialStatus.enabled);
   const [paused, setPaused] = useState(initialStatus.paused);
+  const [isAlreadyPaired, setIsAlreadyPaired] = useState(initialStatus.isAlreadyPaired);
+  const [isQuarantined] = useState(initialStatus.isQuarantined);
   const [activeTab, setActiveTab] = useState<"discover" | "connections" | "settings">("discover");
 
   const [candidate, setCandidate] = useState<PrivacySafeMatchCard | null>(null);
+  const [discoveryState, setDiscoveryState] = useState<MatchmakingDiscoveryState | null>(null);
   const [loadingCandidate, setLoadingCandidate] = useState(false);
   const [pending, runTask] = useAsyncTask((message) => setFeedback(message));
 
@@ -78,7 +80,10 @@ export function MatchmakingHub({ initialStatus }: Props) {
   const [newMessage, setNewMessage] = useState("");
 
   // Report Modal
-  const [reportingCandidateId, setReportingCandidateId] = useState<string | null>(null);
+  const [reportTarget, setReportTarget] = useState<{
+    kind: "candidate" | "connection";
+    id: string;
+  } | null>(null);
   const [reportReason, setReportReason] = useState("inappropriate_behavior");
   const [reportDetails, setReportDetails] = useState("");
 
@@ -86,11 +91,31 @@ export function MatchmakingHub({ initialStatus }: Props) {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [respondingAction, setRespondingAction] = useState<string | null>(null);
 
+  // Editable matchmaking preferences (Settings tab)
+  const [prefLoaded, setPrefLoaded] = useState(false);
+  const [prefCountry, setPrefCountry] = useState(initialStatus.countryCode || "IN");
+  const [prefAge, setPrefAge] = useState(initialStatus.age ?? 24);
+  const [prefAgeMin, setPrefAgeMin] = useState(Math.max(18, (initialStatus.age ?? 24) - 6));
+  const [prefAgeMax, setPrefAgeMax] = useState(Math.min(99, (initialStatus.age ?? 24) + 6));
+  const [prefInterests, setPrefInterests] = useState("");
+  const [prefHobbies, setPrefHobbies] = useState("");
+  const [prefTraits, setPrefTraits] = useState("");
+  const [prefCommStyle, setPrefCommStyle] = useState("thoughtful");
+  const [prefGoals, setPrefGoals] = useState("meaningful_connection");
+
   const fetchNextCandidate = async () => {
     setLoadingCandidate(true);
-    const res = await clientAction(() => getNextCandidateAction());
-    if (res.ok) setCandidate(res.data);
-    else setFeedback(res.error.message);
+    const res = await clientAction(() => getDiscoveryStateAction());
+    if (res.ok) {
+      setDiscoveryState(res.data);
+      setCandidate(res.data.candidate);
+      if (res.data.status === "paired") {
+        setIsAlreadyPaired(true);
+        setEnabled(false);
+      }
+    } else {
+      setFeedback(res.error.message);
+    }
     setLoadingCandidate(false);
   };
 
@@ -100,12 +125,38 @@ export function MatchmakingHub({ initialStatus }: Props) {
     else setFeedback(res.error.message);
   };
 
+  const fetchPreferences = async () => {
+    const res = await clientAction(() => getMatchmakingProfileAction());
+    if (res.ok) {
+      if (res.data) {
+        setPrefCountry(res.data.countryCode);
+        setPrefAge(res.data.age);
+        setPrefAgeMin(res.data.ageRangeMin);
+        setPrefAgeMax(res.data.ageRangeMax);
+        setPrefInterests(res.data.interests.join(", "));
+        setPrefHobbies(res.data.hobbies.join(", "));
+        setPrefTraits(res.data.personalityTraits.join(", "));
+        setPrefCommStyle(res.data.communicationStyle);
+        setPrefGoals(res.data.relationshipGoals);
+      }
+      setPrefLoaded(true);
+    } else {
+      setFeedback(res.error.message);
+    }
+  };
+
   useEffect(() => {
-    if (enabled && !paused) {
+    if (enabled && !paused && !isAlreadyPaired && !isQuarantined) {
       void fetchNextCandidate();
       void fetchConnections();
     }
-  }, [enabled, paused]);
+  }, [enabled, paused, isAlreadyPaired, isQuarantined]);
+
+  useEffect(() => {
+    if (activeTab === "settings" && enabled && !prefLoaded) {
+      void fetchPreferences();
+    }
+  }, [activeTab, enabled, prefLoaded]);
 
   useEffect(() => {
     let active = true;
@@ -125,7 +176,19 @@ export function MatchmakingHub({ initialStatus }: Props) {
       const res = await clientAction(() => setMatchmakingConsentAction(optIn));
       if (res.ok) {
         setEnabled(optIn);
+        if (optIn) {
+          setPaused(false);
+          setPrefLoaded(false);
+        } else {
+          setCandidate(null);
+          setDiscoveryState(null);
+          setConnections([]);
+          setSelectedConnectionId(null);
+          setMessages([]);
+        }
         setFeedback(optIn ? `Welcome to ${BRAND.name} Compatibility Discovery.` : "Matchmaking disabled.");
+      } else {
+        setFeedback(res.error.message);
       }
     });
   };
@@ -137,6 +200,51 @@ export function MatchmakingHub({ initialStatus }: Props) {
       if (res.ok) {
         setPaused(nextState);
         setFeedback(nextState ? "Matchmaking paused." : "Matchmaking resumed.");
+        if (!nextState) {
+          await Promise.all([fetchNextCandidate(), fetchConnections()]);
+        }
+      } else {
+        setFeedback(res.error.message);
+      }
+    });
+  };
+
+  const parseCsv = (raw: string, max: number) =>
+    Array.from(
+      new Set(
+        raw
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ),
+    ).slice(0, max);
+
+  const handleSavePreferences = (e: React.FormEvent) => {
+    e.preventDefault();
+    runTask(async () => {
+      const minAge = Number(prefAgeMin);
+      const maxAge = Number(prefAgeMax);
+      const ageVal = Number(prefAge);
+      const res = await clientAction(() =>
+        saveMatchmakingProfileAction({
+          countryCode: prefCountry.trim().toUpperCase().slice(0, 2),
+          age: ageVal,
+          ageRangeMin: minAge,
+          ageRangeMax: maxAge,
+          interests: parseCsv(prefInterests, 15),
+          hobbies: parseCsv(prefHobbies, 15),
+          personalityTraits: parseCsv(prefTraits, 10),
+          communicationStyle: prefCommStyle,
+          relationshipGoals: prefGoals,
+        }),
+      );
+      if (res.ok) {
+        setFeedback("Matchmaking preferences updated. Refreshing compatibility matches.");
+        if (!paused) {
+          await fetchNextCandidate();
+        }
+      } else {
+        setFeedback(res.error.message);
       }
     });
   };
@@ -160,7 +268,12 @@ export function MatchmakingHub({ initialStatus }: Props) {
             setFeedback("Interest noted privately. If they also express interest, you'll be connected.");
           } else if (action === "passed") {
             setFeedback("Profile skipped.");
+          } else if (action === "saved_later") {
+            setFeedback("Saved for later.");
           }
+          await fetchNextCandidate();
+        } else {
+          setFeedback(res.error.message);
           await fetchNextCandidate();
         }
       } finally {
@@ -192,35 +305,96 @@ export function MatchmakingHub({ initialStatus }: Props) {
             isMine: true,
           },
         ]);
+      } else {
+        setFeedback(res.error.message);
       }
     });
   };
 
   const handleReportAndBlock = () => {
-    if (!reportingCandidateId) return;
+    if (!reportTarget) return;
     runTask(async () => {
-      const result = await clientAction(() => reportAndBlockCandidateAction({
-        candidateId: reportingCandidateId,
-        category: reportReason,
-        details: reportDetails,
-      }));
-      if (!result.ok) { setFeedback(result.error.message); return; }
-      setReportingCandidateId(null);
+      const result =
+        reportTarget.kind === "connection"
+          ? await clientAction(() =>
+              reportAndBlockConnectionAction({
+                connectionId: reportTarget.id,
+                category: reportReason,
+                details: reportDetails,
+              }),
+            )
+          : await clientAction(() =>
+              reportAndBlockCandidateAction({
+                candidateId: reportTarget.id,
+                category: reportReason,
+                details: reportDetails,
+              }),
+            );
+      if (!result.ok) {
+        setFeedback(result.error.message);
+        return;
+      }
+      if (reportTarget.kind === "connection" && selectedConnectionId === reportTarget.id) {
+        setSelectedConnectionId(null);
+      }
+      setReportTarget(null);
       setReportDetails("");
       setFeedback("User reported and blocked. You will never be matched again.");
       await Promise.all([fetchNextCandidate(), fetchConnections()]);
     });
   };
 
+  // State 0a: Already paired in an active couple (matchmaking strictly blocked)
+  if (isAlreadyPaired) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-6 py-12 px-2">
+        <div className="p-10 rounded-3xl border border-white/[0.1] bg-white/[0.03] backdrop-blur-2xl text-center space-y-4 shadow-2xl">
+          <Shield className="w-10 h-10 text-amber-400 mx-auto" />
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white font-display">
+            Matchmaking Is For Single Members
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
+            You are already connected with a partner inside {BRAND.name}. To protect everyone&apos;s trust and privacy, compatibility discovery is closed while you are in an active couple.
+          </p>
+          <div className="pt-4">
+            <Link
+              href="/dashboard"
+              className="inline-block py-3 px-6 rounded-2xl border border-amber-200/25 bg-amber-500/20 text-amber-200 font-bold text-xs uppercase tracking-widest hover:bg-amber-500 hover:text-slate-950 transition-all"
+            >
+              Return to Sanctuary
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // State 0b: Quarantined pending safety review
+  if (isQuarantined) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-6 py-12 px-2">
+        <div className="p-10 rounded-3xl border border-rose-500/30 bg-white/[0.03] backdrop-blur-2xl text-center space-y-4 shadow-2xl">
+          <Shield className="w-10 h-10 text-rose-400 mx-auto" />
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white font-display">
+            Matchmaking Temporarily Unavailable
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
+            Your compatibility discovery profile is temporarily paused pending a safety review. You will not appear in discovery while this review is active.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   // State 1: Consent Screen (Not yet opted in)
   if (!enabled) {
     return (
       <div className="max-w-2xl mx-auto space-y-8 py-8">
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-amber-500/30 bg-purple-950/60 text-[11px] font-bold uppercase tracking-widest text-amber-300">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/[0.1] bg-[#0e1015] text-[11px] font-bold uppercase tracking-widest text-amber-300">
             <span>✨</span> Privacy-First Compatibility
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-300 to-amber-500 font-display text-glow-gold">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-300 to-amber-500 font-display">
             “I Wanna Try My Luck”
           </h1>
           <p className="text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
@@ -228,7 +402,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
           </p>
         </div>
 
-        <div className="p-8 rounded-3xl border border-amber-500/30 bg-purple-950/40 backdrop-blur-2xl space-y-6 shadow-2xl">
+        <div className="p-8 rounded-3xl border border-white/[0.1] bg-white/[0.03] backdrop-blur-2xl space-y-6 shadow-2xl">
           <h2 className="text-lg font-bold text-white flex items-center gap-2.5">
             <Shield className="w-5 h-5 text-amber-400" />
             Our Privacy Guarantees
@@ -249,7 +423,11 @@ export function MatchmakingHub({ initialStatus }: Props) {
             </div>
             <div className="flex items-start gap-3">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-              <span><strong>Mutual Consent Required:</strong> A connection is only unlocked when both of you independently express interest.</span>
+              <span><strong>Verified Single-Only Pool:</strong> Accounts already linked with a partner are strictly blocked from entering or appearing in matchmaking.</span>
+            </div>
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
+              <span><strong>Mutual Consent Required:</strong> A connection is only unlocked when both of you independently express interest and pass our compatibility threshold.</span>
             </div>
             <div className="flex items-start gap-3">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
@@ -257,18 +435,18 @@ export function MatchmakingHub({ initialStatus }: Props) {
             </div>
           </div>
 
-          <div className="pt-6 border-t border-amber-500/20 flex flex-col sm:flex-row gap-4">
+          <div className="pt-6 border-t border-white/[0.07] flex flex-col sm:flex-row gap-4">
             <button
               type="button"
               disabled={pending}
               onClick={() => handleConsent(true)}
-              className="flex-1 py-3.5 px-6 rounded-2xl border border-amber-500/50 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-bold text-xs uppercase tracking-widest hover:brightness-110 transition-all shadow-[0_0_20px_rgba(212,175,55,0.3)] disabled:opacity-50"
+              className="flex-1 py-3.5 px-6 rounded-2xl border border-amber-200/25 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-bold text-xs uppercase tracking-widest hover:brightness-110 transition-all shadow-[0_0_20px_rgba(212,175,55,0.3)] disabled:opacity-50"
             >
               {pending ? "Setting up..." : "Opt-In & Enter Discovery ✨"}
             </button>
             <Link
               href="/invite"
-              className="py-3.5 px-6 rounded-2xl border border-purple-800/60 bg-purple-950/40 text-slate-300 font-bold text-xs uppercase tracking-widest hover:text-white hover:border-amber-500/40 transition-all text-center"
+              className="py-3.5 px-6 rounded-2xl border border-white/[0.08] bg-white/[0.03] text-slate-300 font-bold text-xs uppercase tracking-widest hover:text-white hover:border-amber-200/25 transition-all text-center"
             >
               I Have a Partner Instead
             </Link>
@@ -288,7 +466,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs font-semibold flex items-center justify-between shadow-lg"
+            className="p-3.5 rounded-2xl bg-amber-500/15 border border-white/[0.1] text-amber-200 text-xs font-semibold flex items-center justify-between shadow-lg"
           >
             <span>{feedback}</span>
             <button
@@ -302,9 +480,9 @@ export function MatchmakingHub({ initialStatus }: Props) {
       </AnimatePresence>
 
       {/* Top Header & Navigation Tabs */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 border-b border-amber-500/20">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 border-b border-white/[0.07]">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-300 to-amber-500 font-display text-glow-gold">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-300 to-amber-500 font-display">
             Compatibility Discovery
           </h1>
           <p className="text-xs text-slate-400">
@@ -312,12 +490,12 @@ export function MatchmakingHub({ initialStatus }: Props) {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 p-1 rounded-2xl border border-amber-500/20 bg-purple-950/40 text-xs font-bold uppercase tracking-wider">
+        <div className="flex items-center gap-2 p-1 rounded-2xl border border-white/[0.07] bg-white/[0.03] text-xs font-bold uppercase tracking-wider">
           <button
             onClick={() => setActiveTab("discover")}
             className={`px-4 py-2 rounded-xl transition-all ${
               activeTab === "discover"
-                ? "bg-amber-500/20 text-amber-200 border border-amber-500/30 shadow-[0_0_15px_rgba(212,175,55,0.2)]"
+                ? "bg-amber-500/20 text-amber-200 border border-white/[0.1] shadow-[0_0_15px_rgba(212,175,55,0.2)]"
                 : "text-slate-400 hover:text-slate-200"
             }`}
           >
@@ -330,7 +508,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
             }}
             className={`px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 ${
               activeTab === "connections"
-                ? "bg-amber-500/20 text-amber-200 border border-amber-500/30 shadow-[0_0_15px_rgba(212,175,55,0.2)]"
+                ? "bg-amber-500/20 text-amber-200 border border-white/[0.1] shadow-[0_0_15px_rgba(212,175,55,0.2)]"
                 : "text-slate-400 hover:text-slate-200"
             }`}
           >
@@ -345,7 +523,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
             onClick={() => setActiveTab("settings")}
             className={`px-4 py-2 rounded-xl transition-all ${
               activeTab === "settings"
-                ? "bg-amber-500/20 text-amber-200 border border-amber-500/30 shadow-[0_0_15px_rgba(212,175,55,0.2)]"
+                ? "bg-amber-500/20 text-amber-200 border border-white/[0.1] shadow-[0_0_15px_rgba(212,175,55,0.2)]"
                 : "text-slate-400 hover:text-slate-200"
             }`}
           >
@@ -358,7 +536,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
       {activeTab === "discover" && (
         <div className="space-y-6">
           {paused ? (
-            <div className="p-12 text-center rounded-3xl border border-amber-500/20 bg-purple-950/30 backdrop-blur-2xl space-y-4">
+            <div className="p-12 text-center rounded-3xl border border-white/[0.07] bg-white/[0.03] backdrop-blur-2xl space-y-4">
               <Pause className="w-10 h-10 text-amber-400 mx-auto opacity-70" />
               <h2 className="text-xl font-bold text-white">Discovery is Paused</h2>
               <p className="text-xs text-slate-300 max-w-md mx-auto">
@@ -366,13 +544,13 @@ export function MatchmakingHub({ initialStatus }: Props) {
               </p>
               <button
                 onClick={handleTogglePause}
-                className="mt-2 py-2.5 px-6 rounded-xl border border-amber-500/50 bg-amber-500/20 text-amber-300 text-xs font-bold uppercase tracking-wider hover:bg-amber-500 hover:text-slate-950 transition-all"
+                className="mt-2 py-2.5 px-6 rounded-xl border border-amber-200/25 bg-amber-500/20 text-amber-300 text-xs font-bold uppercase tracking-wider hover:bg-amber-500 hover:text-slate-950 transition-all"
               >
                 Resume Discovery
               </button>
             </div>
           ) : loadingCandidate ? (
-            <div className="p-16 text-center rounded-3xl border border-amber-500/20 bg-purple-950/20 space-y-4">
+            <div className="p-16 text-center rounded-3xl border border-white/[0.07] bg-white/[0.03] space-y-4">
               <div className="w-10 h-10 border-2 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto" />
               <p className="text-xs text-slate-400 uppercase tracking-widest font-semibold">
                 Finding compatible alignment...
@@ -382,12 +560,12 @@ export function MatchmakingHub({ initialStatus }: Props) {
             <motion.div
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="relative rounded-3xl border border-amber-500/30 bg-gradient-to-b from-purple-950/70 to-[#07020f]/90 backdrop-blur-3xl p-6 sm:p-8 shadow-2xl space-y-6"
+              className="relative rounded-3xl border border-white/[0.1] bg-gradient-to-b from-purple-950/70 to-[#07020f]/90 backdrop-blur-3xl p-6 sm:p-8 shadow-2xl space-y-6"
             >
               {/* Card Top: Country & Age & Badge */}
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/20 to-purple-500/20 border border-amber-500/30 flex items-center justify-center text-xl font-bold text-amber-300 font-display">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/20 to-purple-500/20 border border-white/[0.1] flex items-center justify-center text-xl font-bold text-amber-300 font-display">
                     {candidate.age}
                   </div>
                   <div>
@@ -396,20 +574,22 @@ export function MatchmakingHub({ initialStatus }: Props) {
                       <span>{candidate.countryCode}</span>
                     </div>
                     <span className="text-[11px] text-slate-400 capitalize">
-                      {candidate.relationshipGoals.replace("_", " ")}
+                      {candidate.relationshipGoals.replace(/_/g, " ")}
                     </span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3">
                   <span className="px-3 py-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">
-                    {candidate.compatibilityLevel} Compatibility
+                    {candidate.compatibilityScore}% · {candidate.compatibilityLevel} Compatibility
                   </span>
                   <button
                     type="button"
-                    onClick={() => setReportingCandidateId(candidate.candidateId)}
+                    onClick={() =>
+                      setReportTarget({ kind: "candidate", id: candidate.candidateId })
+                    }
                     aria-label="Report or Block"
-                    className="p-2 rounded-xl border border-purple-800/40 text-slate-400 hover:text-rose-400 hover:border-rose-500/40 transition-all"
+                    className="p-2 rounded-xl border border-white/[0.08] text-slate-400 hover:text-rose-400 hover:border-rose-500/40 transition-all"
                   >
                     <Flag className="w-3.5 h-3.5" />
                   </button>
@@ -422,18 +602,18 @@ export function MatchmakingHub({ initialStatus }: Props) {
                   Interests & Vibe
                 </h3>
                 <div className="flex flex-wrap gap-2">
-                  {candidate.interests.map((item) => (
+                  {candidate.interests.map((item, idx) => (
                     <span
-                      key={item}
-                      className="px-3 py-1.5 rounded-xl border border-amber-500/20 bg-purple-900/30 text-xs text-amber-100 font-medium"
+                      key={`interest-${idx}-${item}`}
+                      className="px-3 py-1.5 rounded-xl border border-white/[0.07] bg-white/[0.04] text-xs text-amber-100 font-medium"
                     >
                       {item}
                     </span>
                   ))}
-                  {candidate.hobbies.map((item) => (
+                  {candidate.hobbies.map((item, idx) => (
                     <span
-                      key={item}
-                      className="px-3 py-1.5 rounded-xl border border-purple-800/40 bg-purple-950/40 text-xs text-slate-300 font-medium"
+                      key={`hobby-${idx}-${item}`}
+                      className="px-3 py-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] text-xs text-slate-300 font-medium"
                     >
                       {item}
                     </span>
@@ -442,7 +622,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
               </div>
 
               {/* Communication Style */}
-              <div className="p-4 rounded-2xl border border-amber-500/15 bg-purple-950/30 space-y-1">
+              <div className="p-4 rounded-2xl border border-white/[0.07] bg-white/[0.03] space-y-1">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400/70">
                   Conversation Rhythm
                 </span>
@@ -471,7 +651,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
               </div>
 
               {/* Decision Action Buttons */}
-              <div className="pt-6 border-t border-amber-500/20 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="pt-6 border-t border-white/[0.07] grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <button
                   type="button"
                   disabled={pending}
@@ -486,7 +666,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
                   type="button"
                   disabled={pending}
                   onClick={() => handleRespond("saved_later")}
-                  className="py-3.5 px-4 rounded-2xl border border-purple-800/50 bg-purple-950/40 text-slate-300 font-bold text-xs uppercase tracking-wider hover:text-white hover:border-amber-500/40 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="py-3.5 px-4 rounded-2xl border border-white/[0.08] bg-white/[0.03] text-slate-300 font-bold text-xs uppercase tracking-wider hover:text-white hover:border-amber-200/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   <Clock className="w-4 h-4 text-amber-400" />
                   <span>{respondingAction === "saved_later" ? "Saving…" : "Show Me Later"}</span>
@@ -503,18 +683,64 @@ export function MatchmakingHub({ initialStatus }: Props) {
               </div>
             </motion.div>
           ) : (
-            /* Empty State */
-            <div className="p-16 text-center rounded-3xl border border-amber-500/20 bg-purple-950/20 backdrop-blur-xl space-y-4">
+            /* Empty / Waiting Status State */
+            <div className="p-10 sm:p-14 text-center rounded-3xl border border-white/[0.07] bg-white/[0.03] backdrop-blur-xl space-y-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-amber-300/25 bg-amber-500/10 text-[10px] font-bold uppercase tracking-widest text-amber-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" aria-hidden="true" />
+                {discoveryState?.status === "awaiting_mutual"
+                  ? "Waiting for Mutual Match"
+                  : discoveryState?.status === "no_compatible_candidates"
+                    ? "Filtering for Strong Compatibility"
+                    : "Active · No Match Yet"}
+              </div>
               <Sparkles className="w-10 h-10 text-amber-400/60 mx-auto" />
-              <h2 className="text-lg font-bold text-white">No New Candidates Right Now</h2>
-              <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">
-                We prioritize high-quality, thoughtful compatibility over endless feeds. We will notify you when someone compatible joins.
+              <h2 className="text-lg sm:text-xl font-bold text-white">
+                {discoveryState?.status === "awaiting_mutual"
+                  ? "No Mutual Match Made Yet"
+                  : discoveryState?.status === "no_compatible_candidates"
+                    ? "No Compatible Match Meets Our Threshold Yet"
+                    : "You're Registered — No Match Yet"}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
+                {discoveryState?.message ||
+                  "You're registered and active, but no match has been made yet. We prioritize verified single adults and strong compatibility over endless feeds — check back anytime."}
               </p>
+
+              <div className="max-w-md mx-auto grid grid-cols-3 gap-3 pt-2">
+                <div className="p-3 rounded-2xl border border-white/[0.07] bg-white/[0.03]">
+                  <div className="text-base font-bold text-white">
+                    {discoveryState?.waitingSummary.connectionCount ?? connections.length}
+                  </div>
+                  <div className="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">
+                    Matches
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl border border-white/[0.07] bg-white/[0.03]">
+                  <div className="text-base font-bold text-amber-300">
+                    {discoveryState?.waitingSummary.interestsSentCount ??
+                      initialStatus.interestsSentCount}
+                  </div>
+                  <div className="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">
+                    Interests Sent
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl border border-white/[0.07] bg-white/[0.03]">
+                  <div className="text-base font-bold text-slate-200">
+                    {discoveryState?.waitingSummary.savedLaterCount ??
+                      initialStatus.savedLaterCount}
+                  </div>
+                  <div className="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">
+                    Saved
+                  </div>
+                </div>
+              </div>
+
               <button
+                type="button"
                 onClick={fetchNextCandidate}
-                className="mt-2 py-2 px-5 rounded-xl border border-amber-500/30 bg-purple-950/50 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 transition-all"
+                className="mt-2 py-2.5 px-5 rounded-xl border border-white/[0.1] bg-[#0e1015] text-xs font-semibold text-amber-200 hover:bg-amber-500/20 transition-all"
               >
-                Refresh Discovery
+                Check Again
               </button>
             </div>
           )}
@@ -525,11 +751,16 @@ export function MatchmakingHub({ initialStatus }: Props) {
       {activeTab === "connections" && (
         <div className="space-y-6">
           {connections.length === 0 ? (
-            <div className="p-16 text-center rounded-3xl border border-amber-500/20 bg-purple-950/20 space-y-3">
+            <div className="p-16 text-center rounded-3xl border border-white/[0.07] bg-white/[0.03] space-y-3">
               <Heart className="w-10 h-10 text-rose-400/50 mx-auto" />
               <h2 className="text-lg font-bold text-white">No Mutual Connections Yet</h2>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                When you and another candidate both click &quot;Meet Them ❤️&quot;, your mutual introduction will appear here.
+              <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
+                {paused
+                  ? "Your discovery is currently paused, so no new match has been made yet. Resume anytime to continue checking."
+                  : (discoveryState?.waitingSummary.interestsSentCount ??
+                        initialStatus.interestsSentCount) > 0
+                    ? "Your interest has been saved privately, and no mutual match has been made yet. When someone compatible also clicks \"Meet Them ❤️\", your introduction will appear here."
+                    : "You're registered and active, with no mutual match made yet. When you and another compatible single member both click \"Meet Them ❤️\", your introduction will appear here."}
               </p>
             </div>
           ) : (
@@ -547,7 +778,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
                       className={`w-full p-3.5 rounded-2xl border text-left transition-all ${
                         selectedConnectionId === c.id
                           ? "border-amber-500/60 bg-amber-500/15 text-amber-100 shadow-[0_0_15px_rgba(212,175,55,0.2)]"
-                          : "border-purple-800/40 bg-purple-950/40 text-slate-300 hover:bg-purple-900/50"
+                          : "border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.08]"
                       }`}
                     >
                       <div className="flex items-center justify-between text-xs font-bold">
@@ -563,12 +794,12 @@ export function MatchmakingHub({ initialStatus }: Props) {
               </div>
 
               {/* Chat Thread */}
-              <div className="md:col-span-2 rounded-3xl border border-amber-500/30 bg-[#0c0418]/90 backdrop-blur-2xl p-6 flex flex-col h-[500px]">
+              <div className="md:col-span-2 rounded-3xl border border-white/[0.1] bg-[#0c0418]/90 backdrop-blur-2xl p-6 flex flex-col h-[500px]">
                 {selectedConnectionId ? (
                   <>
-                    <div className="pb-3 border-b border-amber-500/15 flex items-center justify-between">
+                    <div className="pb-3 border-b border-white/[0.07] flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-xs">
+                        <div className="w-8 h-8 rounded-full bg-amber-500/20 border border-white/[0.1] flex items-center justify-center text-xs">
                           ✨
                         </div>
                         <div>
@@ -579,7 +810,10 @@ export function MatchmakingHub({ initialStatus }: Props) {
                         </div>
                       </div>
                       <button
-                        onClick={() => setReportingCandidateId(selectedConnectionId)}
+                        type="button"
+                        onClick={() =>
+                          setReportTarget({ kind: "connection", id: selectedConnectionId })
+                        }
                         className="text-[10px] text-rose-400 hover:text-rose-200 border border-rose-500/30 px-2 py-1 rounded-lg"
                       >
                         Block / Report
@@ -601,8 +835,8 @@ export function MatchmakingHub({ initialStatus }: Props) {
                             <div
                               className={`max-w-[80%] rounded-2xl p-3 text-xs leading-relaxed ${
                                 m.isMine
-                                  ? "bg-amber-500/20 border border-amber-500/30 text-amber-100"
-                                  : "bg-purple-950/60 border border-purple-800/40 text-slate-200"
+                                  ? "bg-amber-500/20 border border-white/[0.1] text-amber-100"
+                                  : "bg-[#0e1015] border border-white/[0.08] text-slate-200"
                               }`}
                             >
                               {m.content}
@@ -613,18 +847,18 @@ export function MatchmakingHub({ initialStatus }: Props) {
                     </div>
 
                     {/* Chat Input */}
-                    <form onSubmit={handleSendMessage} className="pt-3 border-t border-amber-500/15 flex gap-2">
+                    <form onSubmit={handleSendMessage} className="pt-3 border-t border-white/[0.07] flex gap-2">
                       <input
                         type="text"
                         value={newMessage}
                         onChange={(e) => setNewMessage(e.target.value)}
                         placeholder="Write a thoughtful message..."
-                        className="flex-1 rounded-xl border border-amber-500/30 bg-purple-950/50 px-3.5 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-400"
+                        className="flex-1 rounded-xl border border-white/[0.1] bg-[#0e1015] px-3.5 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-400"
                       />
                       <button
                         type="submit"
                         disabled={pending || !newMessage.trim()}
-                        className="p-2.5 rounded-xl border border-amber-500/50 bg-amber-500/20 text-amber-300 hover:bg-amber-500 hover:text-slate-950 transition-all disabled:opacity-40"
+                        className="p-2.5 rounded-xl border border-amber-200/25 bg-amber-500/20 text-amber-300 hover:bg-amber-500 hover:text-slate-950 transition-all disabled:opacity-40"
                       >
                         <Send className="w-4 h-4" />
                       </button>
@@ -644,8 +878,136 @@ export function MatchmakingHub({ initialStatus }: Props) {
 
       {/* Settings Tab */}
       {activeTab === "settings" && (
-        <div className="p-8 rounded-3xl border border-amber-500/20 bg-purple-950/30 backdrop-blur-2xl space-y-6">
-          <h2 className="text-base font-bold text-white">Matchmaking Preferences & Safety</h2>
+        <div className="p-8 rounded-3xl border border-white/[0.07] bg-white/[0.03] backdrop-blur-2xl space-y-6">
+          <div>
+            <h2 className="text-base font-bold text-white">Matchmaking Preferences & Safety</h2>
+            <p className="text-[11px] text-slate-400 mt-1">
+              Keep your interests, personality traits, and goals accurate so compatibility math reflects who you really are.
+            </p>
+          </div>
+
+          <form onSubmit={handleSavePreferences} className="space-y-4 pb-6 border-b border-amber-500/15 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div>
+                <label className="text-[10px] uppercase font-bold text-slate-400">Country (ISO)</label>
+                <input
+                  type="text"
+                  maxLength={2}
+                  value={prefCountry}
+                  onChange={(e) => setPrefCountry(e.target.value.toUpperCase())}
+                  className="w-full mt-1 p-2.5 rounded-xl border border-white/[0.1] bg-[#0e1015] text-white uppercase focus:outline-none focus:border-amber-400"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] uppercase font-bold text-slate-400">Your Age (18+)</label>
+                <input
+                  type="number"
+                  min={18}
+                  max={100}
+                  value={prefAge}
+                  onChange={(e) => setPrefAge(Number(e.target.value))}
+                  className="w-full mt-1 p-2.5 rounded-xl border border-white/[0.1] bg-[#0e1015] text-white focus:outline-none focus:border-amber-400"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] uppercase font-bold text-slate-400">Preferred Min Age</label>
+                <input
+                  type="number"
+                  min={18}
+                  max={100}
+                  value={prefAgeMin}
+                  onChange={(e) => setPrefAgeMin(Number(e.target.value))}
+                  className="w-full mt-1 p-2.5 rounded-xl border border-white/[0.1] bg-[#0e1015] text-white focus:outline-none focus:border-amber-400"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] uppercase font-bold text-slate-400">Preferred Max Age</label>
+                <input
+                  type="number"
+                  min={18}
+                  max={100}
+                  value={prefAgeMax}
+                  onChange={(e) => setPrefAgeMax(Number(e.target.value))}
+                  className="w-full mt-1 p-2.5 rounded-xl border border-white/[0.1] bg-[#0e1015] text-white focus:outline-none focus:border-amber-400"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] uppercase font-bold text-slate-400">Relationship Goals</label>
+                <select
+                  value={prefGoals}
+                  onChange={(e) => setPrefGoals(e.target.value)}
+                  className="w-full mt-1 p-2.5 rounded-xl border border-white/[0.1] bg-[#0e1015] text-white focus:outline-none focus:border-amber-400"
+                >
+                  <option value="marriage">Marriage / Life Partner</option>
+                  <option value="long_term">Long-Term Relationship</option>
+                  <option value="meaningful_connection">Meaningful Connection</option>
+                  <option value="friendship">Platonic Friendship</option>
+                  <option value="casual">Casual Dating</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] uppercase font-bold text-slate-400">Communication Style</label>
+                <select
+                  value={prefCommStyle}
+                  onChange={(e) => setPrefCommStyle(e.target.value)}
+                  className="w-full mt-1 p-2.5 rounded-xl border border-white/[0.1] bg-[#0e1015] text-white focus:outline-none focus:border-amber-400"
+                >
+                  <option value="thoughtful">Thoughtful</option>
+                  <option value="deep">Deep &amp; Reflective</option>
+                  <option value="calm">Calm &amp; Gentle</option>
+                  <option value="warm">Warm</option>
+                  <option value="playful">Playful</option>
+                  <option value="direct">Direct &amp; Honest</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[10px] uppercase font-bold text-slate-400">Interests (comma-separated)</label>
+              <input
+                type="text"
+                value={prefInterests}
+                onChange={(e) => setPrefInterests(e.target.value)}
+                placeholder="Travel, Reading, Coffee, Music"
+                className="w-full mt-1 p-2.5 rounded-xl border border-white/[0.1] bg-[#0e1015] text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] uppercase font-bold text-slate-400">Hobbies (comma-separated)</label>
+              <input
+                type="text"
+                value={prefHobbies}
+                onChange={(e) => setPrefHobbies(e.target.value)}
+                placeholder="Cooking, Hiking, Photography"
+                className="w-full mt-1 p-2.5 rounded-xl border border-white/[0.1] bg-[#0e1015] text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] uppercase font-bold text-slate-400">Personality Traits (comma-separated)</label>
+              <input
+                type="text"
+                value={prefTraits}
+                onChange={(e) => setPrefTraits(e.target.value)}
+                placeholder="Kind, Curious, Calm"
+                className="w-full mt-1 p-2.5 rounded-xl border border-white/[0.1] bg-[#0e1015] text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+              />
+            </div>
+
+            <div className="pt-1 flex justify-end">
+              <button
+                type="submit"
+                disabled={pending || !prefLoaded}
+                className="py-2.5 px-5 rounded-xl border border-amber-200/25 bg-amber-500/20 text-amber-200 text-xs font-bold uppercase tracking-wider hover:bg-amber-500 hover:text-slate-950 transition-all disabled:opacity-50"
+              >
+                {pending ? "Saving…" : !prefLoaded ? "Loading…" : "Save Preferences"}
+              </button>
+            </div>
+          </form>
 
           <div className="divide-y divide-amber-500/15 text-xs">
             <div className="py-4 flex items-center justify-between gap-4">
@@ -660,8 +1022,8 @@ export function MatchmakingHub({ initialStatus }: Props) {
                 onClick={handleTogglePause}
                 className={`py-2 px-4 rounded-xl text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50 ${
                   paused
-                    ? "border border-amber-500/50 bg-amber-500 text-slate-950"
-                    : "border border-amber-500/30 bg-amber-500/15 text-amber-200"
+                    ? "border border-amber-200/25 bg-amber-500 text-slate-950"
+                    : "border border-white/[0.1] bg-amber-500/15 text-amber-200"
                 }`}
               >
                 {paused ? "Resume Matching" : "Pause Matching"}
@@ -689,7 +1051,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
 
       {/* Report Modal */}
       <AnimatePresence>
-        {reportingCandidateId && (
+        {reportTarget && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
@@ -711,7 +1073,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
                   <select
                     value={reportReason}
                     onChange={(e) => setReportReason(e.target.value)}
-                    className="w-full mt-1 p-2.5 rounded-xl border border-amber-500/30 bg-purple-950/60 text-white focus:outline-none"
+                    className="w-full mt-1 p-2.5 rounded-xl border border-white/[0.1] bg-[#0e1015] text-white focus:outline-none"
                   >
                     <option value="inappropriate_behavior">Inappropriate Behavior</option>
                     <option value="harassment">Harassment or Abuse</option>
@@ -728,7 +1090,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
                     value={reportDetails}
                     onChange={(e) => setReportDetails(e.target.value)}
                     placeholder="Briefly describe what happened..."
-                    className="w-full mt-1 p-2.5 rounded-xl border border-amber-500/30 bg-purple-950/60 text-white placeholder-slate-500 focus:outline-none"
+                    className="w-full mt-1 p-2.5 rounded-xl border border-white/[0.1] bg-[#0e1015] text-white placeholder-slate-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -744,7 +1106,7 @@ export function MatchmakingHub({ initialStatus }: Props) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setReportingCandidateId(null)}
+                  onClick={() => setReportTarget(null)}
                   className="py-2.5 px-4 rounded-xl border border-slate-800 text-slate-400 hover:text-white text-xs"
                 >
                   Cancel

@@ -53,12 +53,12 @@ export function SearchPanel() {
   return (
     <div className="space-y-8 max-w-4xl mx-auto">
       {/* Search Header */}
-      <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 space-y-4 shadow-[0_0_35px_rgba(212,175,55,0.12)]">
+      <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 space-y-4 shadow-[0_12px_36px_rgba(0,0,0,0.4)]">
         <div>
           <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400">
             Global Couple Search
           </span>
-          <h1 className="text-3xl font-extrabold text-white font-display mt-1 text-glow-gold">
+          <h1 className="text-3xl font-extrabold text-white font-display mt-1">
             Search Your Universe
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 font-medium mt-1">
@@ -78,7 +78,7 @@ export function SearchPanel() {
               placeholder="Search by keyword, movie title, caption, or place…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full rounded-2xl border border-amber-500/30 bg-purple-950/60 pl-12 pr-4 py-3.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 shadow-inner"
+              className="w-full rounded-2xl border border-white/[0.1] bg-[#0e1015] pl-12 pr-4 py-3.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 shadow-inner"
             />
           </div>
           <button
@@ -100,8 +100,8 @@ export function SearchPanel() {
               aria-pressed={category === c.value}
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase transition-all whitespace-nowrap ${
                 category === c.value
-                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-[0_0_12px_rgba(212,175,55,0.2)]"
-                  : "bg-purple-950/40 text-slate-400 border border-purple-900/30 hover:text-white"
+                  ? "bg-amber-500/20 text-amber-300 border border-amber-200/25 shadow-[0_0_12px_rgba(212,175,55,0.2)]"
+                  : "bg-white/[0.03] text-slate-400 border border-white/[0.08] hover:text-white"
               }`}
             >
               {c.label}
@@ -119,13 +119,13 @@ export function SearchPanel() {
       {/* Results Section */}
       {searched && (
         <section aria-live="polite" aria-busy={pending} className="space-y-4">
-          <h2 className="text-sm font-bold text-white font-display tracking-wider uppercase flex items-center justify-between border-b border-amber-500/20 pb-2">
+          <h2 className="text-sm font-bold text-white font-display tracking-wider uppercase flex items-center justify-between border-b border-white/[0.07] pb-2">
             <span>Results Found ({results.length})</span>
             <span className="text-xs text-slate-400 capitalize">Category: {category}</span>
           </h2>
 
           {results.length === 0 ? (
-            <div className="rounded-2xl glass-panel p-8 text-center border border-amber-500/15">
+            <div className="rounded-2xl glass-panel p-8 text-center border border-white/[0.07]">
               <p className="text-2xl mb-2">🔍</p>
               <p className="text-sm font-semibold text-slate-300">No results found for &ldquo;{query}&rdquo;</p>
               <p className="text-xs text-slate-400 mt-1">Try another keyword or search across all categories.</p>
@@ -138,12 +138,12 @@ export function SearchPanel() {
                   <Link
                     key={item.id}
                     href={item.link}
-                    className="rounded-2xl glass-panel p-5 border border-amber-500/20 bg-purple-950/40 hover:border-amber-500/40 hover:-translate-y-0.5 transition-all shadow-md flex flex-col justify-between group"
+                    className="rounded-2xl glass-panel p-5 border border-white/[0.07] bg-white/[0.03] hover:border-amber-200/25 hover:-translate-y-0.5 transition-all shadow-md flex flex-col justify-between group"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-xl bg-purple-950 border border-amber-500/20 flex items-center justify-center">
+                          <div className="w-8 h-8 rounded-xl bg-[#0e1015] border border-white/[0.07] flex items-center justify-center">
                             {getCategoryIcon(item.category)}
                           </div>
                           <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">

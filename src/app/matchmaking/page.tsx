@@ -22,6 +22,12 @@ export default async function MatchmakingPage() {
         hasProfile: false,
         enabled: false,
         paused: false,
+        isAlreadyPaired: Boolean(user.couple && user.couple.status === "active"),
+        isQuarantined: false,
+        connectionCount: 0,
+        interestsSentCount: 0,
+        savedLaterCount: 0,
+        profileComplete: false,
       };
 
   return (

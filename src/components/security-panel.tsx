@@ -74,13 +74,13 @@ export function SecurityPanel() {
   return (
     <div className="space-y-8 max-w-4xl mx-auto">
       {/* Header */}
-      <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-[0_0_35px_rgba(212,175,55,0.12)]">
+      <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-[0_12px_36px_rgba(0,0,0,0.4)]">
         <div>
           <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400 flex items-center gap-1.5">
             <Shield className="w-3.5 h-3.5 text-amber-400" />
             <span>Account Hardening & Protection</span>
           </span>
-          <h1 className="text-3xl font-extrabold text-white font-display mt-1 text-glow-gold">
+          <h1 className="text-3xl font-extrabold text-white font-display mt-1">
             Security Center
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 font-medium mt-1">
@@ -103,7 +103,7 @@ export function SecurityPanel() {
 
       {/* Security Status Cards */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl glass-panel p-5 border border-amber-500/20 bg-purple-950/40 space-y-1.5">
+        <div className="rounded-2xl glass-panel p-5 border border-white/[0.07] bg-white/[0.03] space-y-1.5">
           <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">
             Account Status
           </span>
@@ -116,7 +116,7 @@ export function SecurityPanel() {
           </p>
         </div>
 
-        <div className="rounded-2xl glass-panel p-5 border border-amber-500/20 bg-purple-950/40 space-y-1.5">
+        <div className="rounded-2xl glass-panel p-5 border border-white/[0.07] bg-white/[0.03] space-y-1.5">
           <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">
             Failed Logins (24h)
           </span>
@@ -128,7 +128,7 @@ export function SecurityPanel() {
           </p>
         </div>
 
-        <div className="rounded-2xl glass-panel p-5 border border-amber-500/20 bg-purple-950/40 space-y-1.5">
+        <div className="rounded-2xl glass-panel p-5 border border-white/[0.07] bg-white/[0.03] space-y-1.5">
           <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">
             Session Security
           </span>
@@ -143,8 +143,8 @@ export function SecurityPanel() {
       </div>
 
       {/* Password Update Card */}
-      <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 space-y-5 shadow-lg">
-        <div className="flex items-center gap-3 border-b border-amber-500/20 pb-4">
+      <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 space-y-5 shadow-lg">
+        <div className="flex items-center gap-3 border-b border-white/[0.07] pb-4">
           <Key className="w-5 h-5 text-amber-400" />
           <div>
             <h2 className="text-lg font-bold text-white font-display">Update Password</h2>
@@ -164,7 +164,7 @@ export function SecurityPanel() {
               placeholder="Minimum 8 characters"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full rounded-xl border border-amber-500/30 bg-purple-950/60 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#0e1015] px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
             />
           </div>
 
@@ -179,7 +179,7 @@ export function SecurityPanel() {
               placeholder="Confirm your password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full rounded-xl border border-amber-500/30 bg-purple-950/60 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
+              className="w-full rounded-xl border border-white/[0.1] bg-[#0e1015] px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
             />
           </div>
 
@@ -195,8 +195,8 @@ export function SecurityPanel() {
       </div>
 
       {/* Active Device Sessions Card */}
-      <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 space-y-4 shadow-lg">
-        <div className="flex items-center gap-3 border-b border-amber-500/20 pb-4">
+      <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 space-y-4 shadow-lg">
+        <div className="flex items-center gap-3 border-b border-white/[0.07] pb-4">
           <Laptop className="w-5 h-5 text-amber-400" />
           <div>
             <h2 className="text-lg font-bold text-white font-display">Active Session Details</h2>
@@ -204,9 +204,9 @@ export function SecurityPanel() {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl glass-panel border border-amber-500/20 bg-purple-950/60 flex items-center justify-between">
+        <div className="p-4 rounded-2xl glass-panel border border-white/[0.07] bg-[#0e1015] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-white/[0.1] flex items-center justify-center text-amber-300">
               <Laptop className="w-5 h-5" />
             </div>
             <div>
@@ -217,7 +217,7 @@ export function SecurityPanel() {
               </span>
             </div>
           </div>
-          <span className="text-[10px] font-mono text-slate-400 bg-purple-950/80 px-2.5 py-1 rounded-full border border-purple-800/40">
+          <span className="text-[10px] font-mono text-slate-400 bg-[#12141c]/95 px-2.5 py-1 rounded-full border border-white/[0.08]">
             Secure SSR Session
           </span>
         </div>

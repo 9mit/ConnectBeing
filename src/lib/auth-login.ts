@@ -70,10 +70,11 @@ export async function redeemPendingInvites(
   return appUser;
 }
 
-/** Post-login destination: onboarding → invite → dashboard (honors safe next). */
+/** Post-login destination: onboarding → decision/invite → dashboard (honors safe next). */
 export function resolvePostLoginDestination(
   appUser: Pick<AppUserRow, "isOnboarded" | "coupleId">,
   next?: string | null,
+  hasActiveCouple?: boolean,
 ): string {
   const safeNext = next ? safeInternalPath(next, "") || null : null;
 
@@ -86,7 +87,9 @@ export function resolvePostLoginDestination(
     return safeNext;
   }
 
-  if (!appUser.coupleId) {
+  const isPaired = hasActiveCouple ?? Boolean(appUser.coupleId);
+  if (!isPaired) {
+    if (safeNext === "/matchmaking" || safeNext === "/invite") return safeNext;
     return "/onboarding/decision";
   }
 

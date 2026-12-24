@@ -439,7 +439,9 @@ export function VirtualRoom({
       };
 
       const onTrackUnmute = () => {
-        console.log("[VirtualRoom] Remote video track unmuted, initiating playback");
+        if (process.env.NODE_ENV !== "production") {
+          console.log("[VirtualRoom] Remote video track unmuted, initiating playback");
+        }
         void tryPlay();
       };
 
@@ -530,7 +532,9 @@ export function VirtualRoom({
       audioEl.play().then(() => {
         setIsAutoplayMuted(false);
       }).catch((err) => {
-        console.log("[VirtualRoom] Movie audio autoplay deferred pending gesture:", err?.name);
+        if (process.env.NODE_ENV !== "production") {
+          console.log("[VirtualRoom] Movie audio autoplay deferred pending gesture:", err?.name);
+        }
         setIsAutoplayMuted(true);
       });
     } else {
@@ -1370,11 +1374,11 @@ export function VirtualRoom({
                   Live ({streamSourceType})
                 </span>
               ) : isCompanionMode ? (
-                <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-amber-300 bg-amber-500/10 border border-white/[0.1] px-2 py-0.5 rounded-full">
                   <Compass size={10} /> Companion
                 </span>
               ) : roomState === "RECONNECTING" ? (
-                <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full animate-pulse">
+                <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-white/[0.1] px-2 py-0.5 rounded-full animate-pulse">
                   <RefreshCw size={10} className="animate-spin" /> Reconnecting
                 </span>
               ) : roomState === "STREAM_CONNECTING" ? (
@@ -1545,7 +1549,7 @@ export function VirtualRoom({
 
       {/* Mobile Device Honest Advisory Banner */}
       {deviceCaps.isMobile && !isCompanionMode && (
-        <div className="bg-amber-500/15 border-b border-amber-500/25 px-4 py-2 text-xs text-amber-200 flex items-center justify-between gap-3 shrink-0 z-30">
+        <div className="bg-amber-500/15 border-b border-white/[0.1] px-4 py-2 text-xs text-amber-200 flex items-center justify-between gap-3 shrink-0 z-30">
           <div className="flex items-center gap-2 min-w-0">
             <Smartphone size={15} className="text-amber-400 shrink-0" />
             <span className="truncate">
@@ -1621,7 +1625,7 @@ export function VirtualRoom({
           >
             {/* SCREEN LOCK PROMPT (OTT EXPERIENCE) */}
             {showLockPrompt && (
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-black/90 border border-amber-400/40 px-5 py-3 rounded-2xl flex items-center gap-3 backdrop-blur-xl shadow-2xl animate-fade-in pointer-events-auto">
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-black/90 border border-amber-200/35 px-5 py-3 rounded-2xl flex items-center gap-3 backdrop-blur-xl shadow-2xl animate-fade-in pointer-events-auto">
                 <Lock size={18} className="text-amber-400 animate-pulse" />
                 <div className="text-left">
                   <p className="text-xs font-bold text-white">Screen Locked</p>
@@ -1651,7 +1655,7 @@ export function VirtualRoom({
                   setIsScreenLocked(false);
                   setShowControls(true);
                 }}
-                className="absolute top-4 right-4 z-40 p-2.5 rounded-full bg-black/70 border border-amber-400/50 text-amber-300 backdrop-blur-md shadow-xl hover:bg-black pointer-events-auto active:scale-95"
+                className="absolute top-4 right-4 z-40 p-2.5 rounded-full bg-black/70 border border-amber-200/35 text-amber-300 backdrop-blur-md shadow-xl hover:bg-black pointer-events-auto active:scale-95"
                 title="Unlock screen controls"
               >
                 <Lock size={16} />
@@ -1964,7 +1968,7 @@ export function VirtualRoom({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -10, scale: 0.95 }}
                   transition={{ duration: 0.25 }}
-                  className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 rounded-full border border-amber-500/30 bg-black/90 px-4 py-2 text-xs font-medium text-amber-200 shadow-2xl backdrop-blur-md whitespace-nowrap"
+                  className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 rounded-full border border-white/[0.1] bg-black/90 px-4 py-2 text-xs font-medium text-amber-200 shadow-2xl backdrop-blur-md whitespace-nowrap"
                 >
                   <RotateCcw size={15} className="text-amber-400" />
                   <span>Turn your phone sideways for Cinema Mode</span>
@@ -2093,7 +2097,7 @@ export function VirtualRoom({
 
             {/* DRM BLACK SCREEN DETECTED BANNER ON HOST (PC) */}
             {isHost && isDrmBlackScreenDetected && (
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 max-w-lg w-[94%] rounded-2xl border border-amber-500/40 bg-[#0d0f17]/95 p-4 shadow-2xl backdrop-blur-xl text-left space-y-2 pointer-events-auto">
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 max-w-lg w-[94%] rounded-2xl border border-amber-200/25 bg-[#0d0f17]/95 p-4 shadow-2xl backdrop-blur-xl text-left space-y-2 pointer-events-auto">
                 <div className="flex items-center gap-2 text-amber-300 text-xs font-bold">
                   <AlertCircle size={16} className="text-amber-400 shrink-0" />
                   <span>Streaming DRM Protection Detected</span>
@@ -2102,7 +2106,7 @@ export function VirtualRoom({
                   Your browser is sending black video to your partner because Hotstar/Netflix DRM prevents screen recording with graphics acceleration enabled.
                 </p>
                 <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
-                  <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 font-mono text-[10px] border border-amber-500/20">
+                  <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 font-mono text-[10px] border border-white/[0.07]">
                     Fix: Chrome Settings &rarr; System &rarr; Turn OFF graphics acceleration &rarr; Restart Chrome
                   </span>
                 </div>
@@ -2111,7 +2115,7 @@ export function VirtualRoom({
 
             {/* DRM PROTECTION NOTICE ON VIEWER */}
             {!isHost && (isDrmBlackScreenDetected || partnerDrmReported) && (
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 max-w-md w-[94%] rounded-2xl border border-amber-500/40 bg-[#0d0f17]/95 p-4 shadow-2xl backdrop-blur-xl text-left space-y-2 pointer-events-auto">
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 max-w-md w-[94%] rounded-2xl border border-amber-200/25 bg-[#0d0f17]/95 p-4 shadow-2xl backdrop-blur-xl text-left space-y-2 pointer-events-auto">
                 <div className="flex items-center gap-2 text-amber-300 text-xs font-bold">
                   <AlertCircle size={16} className="text-amber-400 shrink-0" />
                   <span>Movie Stream is DRM-Protected</span>
@@ -2191,7 +2195,7 @@ export function VirtualRoom({
                         Select the tab where your movie is running.
                       </p>
                     </div>
-                    <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 space-y-1 col-span-1 sm:col-span-2 text-left">
+                    <div className="rounded-xl border border-white/[0.07] bg-amber-500/5 p-3 space-y-1 col-span-1 sm:col-span-2 text-left">
                       <span className="text-[10px] font-mono text-amber-400 font-bold">DRM TIP FOR HOTSTAR / NETFLIX</span>
                       <p className="text-[11px] text-zinc-300 leading-relaxed">
                         If sharing Hotstar or Netflix and your partner sees audio but black video, turn off Hardware Acceleration in Chrome (Settings &rarr; System &rarr; toggle off &ldquo;Use graphics acceleration when available&rdquo; and restart Chrome) or test with YouTube to verify.
@@ -2385,8 +2389,8 @@ export function VirtualRoom({
                 />
                 <div className="absolute inset-0 bg-gradient-to-b from-black/85 via-black/90 to-[#06070a]" />
 
-                <div className="relative z-10 max-w-lg w-full rounded-2xl border border-amber-500/25 bg-[#0d0f17]/95 p-6 sm:p-8 shadow-2xl text-center space-y-5 backdrop-blur-xl my-auto">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto text-amber-300 shadow-lg">
+                <div className="relative z-10 max-w-lg w-full rounded-2xl border border-white/[0.1] bg-[#0d0f17]/95 p-6 sm:p-8 shadow-2xl text-center space-y-5 backdrop-blur-xl my-auto">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-white/[0.1] flex items-center justify-center mx-auto text-amber-300 shadow-lg">
                     <Compass size={24} />
                   </div>
 
@@ -2485,7 +2489,7 @@ export function VirtualRoom({
                   <button
                     type="button"
                     onClick={handleUnmuteRemote}
-                    className="text-xs font-semibold text-amber-300 hover:text-amber-200 px-2.5 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 flex items-center gap-1"
+                    className="text-xs font-semibold text-amber-300 hover:text-amber-200 px-2.5 py-1 rounded-full border border-white/[0.1] bg-amber-500/10 flex items-center gap-1"
                     title="Unmute video"
                   >
                     <VolumeX size={12} />
@@ -2745,7 +2749,7 @@ export function VirtualRoom({
                   <button
                     type="button"
                     onClick={handleUnmuteRemote}
-                    className="min-h-[44px] px-3.5 rounded-xl text-xs font-bold text-amber-300 bg-amber-500/20 border border-amber-500/40 inline-flex items-center gap-1.5 active:scale-95 transition-all shrink-0 animate-pulse shadow-sm"
+                    className="min-h-[44px] px-3.5 rounded-xl text-xs font-bold text-amber-300 bg-amber-500/20 border border-amber-200/25 inline-flex items-center gap-1.5 active:scale-95 transition-all shrink-0 animate-pulse shadow-sm"
                     title="Unmute movie audio"
                     aria-label="Unmute movie audio"
                   >
@@ -3144,9 +3148,9 @@ export function VirtualRoom({
               initial={{ scale: 0.95, opacity: 0, y: 12 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 12 }}
-              className="w-full max-w-sm rounded-3xl border border-amber-500/25 bg-[#0c0d14]/95 p-6 shadow-2xl text-center space-y-4"
+              className="w-full max-w-sm rounded-3xl border border-white/[0.1] bg-[#0c0d14]/95 p-6 shadow-2xl text-center space-y-4"
             >
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/10 border border-white/[0.07] text-amber-400">
                 <CheckCircle2 size={28} />
               </div>
               <div className="space-y-1">

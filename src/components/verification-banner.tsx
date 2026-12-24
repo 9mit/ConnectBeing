@@ -17,7 +17,7 @@ export function VerificationBanner({ couple }: { couple: Couple }) {
       className={`mb-6 rounded-2xl border px-5 py-3.5 text-xs font-medium backdrop-blur-md ${
         expired
           ? "border-rose-500/30 bg-rose-500/[0.06] text-rose-200"
-          : "border-amber-500/25 bg-amber-500/[0.05] text-amber-200/90"
+          : "border-white/[0.1] bg-amber-500/[0.05] text-amber-200/90"
       }`}
     >
       {expired ? (

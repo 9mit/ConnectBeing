@@ -77,13 +77,13 @@ export function PrivacyPanel() {
   return (
     <div className="space-y-8 max-w-4xl mx-auto">
       {/* Header */}
-      <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-[0_0_35px_rgba(212,175,55,0.12)]">
+      <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-[0_12px_36px_rgba(0,0,0,0.4)]">
         <div>
           <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400 flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5 text-amber-400" />
             <span>Zero-Trust Couple Isolation</span>
           </span>
-          <h1 className="text-3xl font-extrabold text-white font-display mt-1 text-glow-gold">
+          <h1 className="text-3xl font-extrabold text-white font-display mt-1">
             Privacy Center & Keys
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 font-medium mt-1">
@@ -99,14 +99,14 @@ export function PrivacyPanel() {
       )}
 
       {deletedMsg && (
-        <p className="text-sm font-semibold text-amber-300 bg-amber-950/70 border border-amber-500/30 px-4 py-2 rounded-xl text-center">
+        <p className="text-sm font-semibold text-amber-300 bg-amber-950/70 border border-white/[0.1] px-4 py-2 rounded-xl text-center">
           {deletedMsg}
         </p>
       )}
 
       {/* Privacy Guarantees Grid */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl glass-panel p-5 border border-amber-500/20 bg-purple-950/40 space-y-2 shadow-sm">
+        <div className="rounded-2xl glass-panel p-5 border border-white/[0.07] bg-white/[0.03] space-y-2 shadow-sm">
           <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs">
             <CheckCircle2 className="w-4 h-4" />
             <span>Couple Isolation</span>
@@ -116,7 +116,7 @@ export function PrivacyPanel() {
           </p>
         </div>
 
-        <div className="rounded-2xl glass-panel p-5 border border-amber-500/20 bg-purple-950/40 space-y-2 shadow-sm">
+        <div className="rounded-2xl glass-panel p-5 border border-white/[0.07] bg-white/[0.03] space-y-2 shadow-sm">
           <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs">
             <CheckCircle2 className="w-4 h-4" />
             <span>On-Device RIE Intelligence</span>
@@ -126,7 +126,7 @@ export function PrivacyPanel() {
           </p>
         </div>
 
-        <div className="rounded-2xl glass-panel p-5 border border-amber-500/20 bg-purple-950/40 space-y-2 shadow-sm">
+        <div className="rounded-2xl glass-panel p-5 border border-white/[0.07] bg-white/[0.03] space-y-2 shadow-sm">
           <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs">
             <CheckCircle2 className="w-4 h-4" />
             <span>Zero-Knowledge Media</span>
@@ -138,8 +138,8 @@ export function PrivacyPanel() {
       </div>
 
       {/* E2EE Keys Section */}
-      <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 space-y-5 shadow-lg">
-        <div className="flex items-center gap-3 border-b border-amber-500/20 pb-4">
+      <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 space-y-5 shadow-lg">
+        <div className="flex items-center gap-3 border-b border-white/[0.07] pb-4">
           <Key className="w-5 h-5 text-amber-400" />
           <div>
             <h2 className="text-lg font-bold text-white font-display">End-to-End Cryptographic Keys</h2>
@@ -152,16 +152,16 @@ export function PrivacyPanel() {
             <span className="font-bold text-amber-300 uppercase tracking-wider block">
               Your Public Key Fingerprint
             </span>
-            <div className="bg-purple-950/60 p-3 rounded-xl border border-amber-500/20 font-mono text-[11px] text-slate-300 break-all select-all">
+            <div className="bg-[#0e1015] p-3 rounded-xl border border-white/[0.07] font-mono text-[11px] text-slate-300 break-all select-all">
               {status?.myPublicKey || "Key generated on device"}
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <span className="font-bold text-purple-300 uppercase tracking-wider block">
+            <span className="font-bold text-zinc-300 uppercase tracking-wider block">
               Partner Public Key Fingerprint
             </span>
-            <div className="bg-purple-950/60 p-3 rounded-xl border border-purple-800/30 font-mono text-[11px] text-slate-300 break-all select-all">
+            <div className="bg-[#0e1015] p-3 rounded-xl border border-white/[0.08] font-mono text-[11px] text-slate-300 break-all select-all">
               {status?.partnerPublicKey || "Partner key synced"}
             </div>
           </div>
@@ -169,8 +169,8 @@ export function PrivacyPanel() {
       </div>
 
       {/* Data Ownership & Export */}
-      <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 space-y-5 shadow-lg">
-        <div className="flex items-center gap-3 border-b border-amber-500/20 pb-4">
+      <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 space-y-5 shadow-lg">
+        <div className="flex items-center gap-3 border-b border-white/[0.07] pb-4">
           <Download className="w-5 h-5 text-amber-400" />
           <div>
             <h2 className="text-lg font-bold text-white font-display">Data Ownership & Export</h2>

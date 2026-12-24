@@ -133,13 +133,13 @@ export function ProfilePanel({
   return (
     <div className="space-y-8 max-w-4xl mx-auto">
       {/* Couple Relationship Banner */}
-      <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-[0_0_35px_rgba(212,175,55,0.12)]">
+      <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-[0_12px_36px_rgba(0,0,0,0.4)]">
         <div className="space-y-1 text-center md:text-left">
           <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400 flex items-center justify-center md:justify-start gap-1.5">
             <Heart className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
             <span>Bound in Love</span>
           </span>
-          <h1 className="text-3xl font-extrabold text-white font-display mt-1 text-glow-gold">
+          <h1 className="text-3xl font-extrabold text-white font-display mt-1">
             {me.name} & {partner?.name || "Partner"}
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 font-medium">
@@ -148,7 +148,7 @@ export function ProfilePanel({
         </div>
 
         {/* Anniversary Control */}
-        <div className="bg-purple-950/80 border border-amber-500/30 px-5 py-3.5 rounded-2xl flex items-center gap-4 shadow-inner">
+        <div className="bg-[#12141c]/95 border border-white/[0.1] px-5 py-3.5 rounded-2xl flex items-center gap-4 shadow-inner">
           <div>
             <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400 block">
               Anniversary Date
@@ -162,7 +162,7 @@ export function ProfilePanel({
           <button
             type="button"
             onClick={() => setEditingAnniversary(!editingAnniversary)}
-            className="text-xs text-amber-300 hover:text-white p-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10"
+            className="text-xs text-amber-300 hover:text-white p-1.5 rounded-lg border border-white/[0.1] bg-amber-500/10"
           >
             <Edit2 className="w-3.5 h-3.5" />
           </button>
@@ -175,7 +175,7 @@ export function ProfilePanel({
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleSaveAnniversary}
-          className="rounded-2xl glass-panel p-5 border border-amber-500/40 bg-purple-950/70 flex flex-wrap items-center justify-between gap-4"
+          className="rounded-2xl glass-panel p-5 border border-amber-200/25 bg-[#12141c]/95 flex flex-wrap items-center justify-between gap-4"
         >
           <div className="flex items-center gap-3">
             <Calendar className="w-5 h-5 text-amber-400" />
@@ -186,7 +186,7 @@ export function ProfilePanel({
                 required
                 value={anniversaryInput}
                 onChange={(e) => setAnniversaryInput(e.target.value)}
-                className="mt-1 rounded-xl border border-amber-500/30 bg-purple-950/60 px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                className="mt-1 rounded-xl border border-white/[0.1] bg-[#0e1015] px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400"
               />
             </div>
           </div>
@@ -224,11 +224,11 @@ export function ProfilePanel({
       {/* Side-by-Side Profiles */}
       <div className="grid gap-6 md:grid-cols-2">
         {/* My Profile */}
-        <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 space-y-5 shadow-lg relative">
-          <div className="flex items-center justify-between border-b border-amber-500/20 pb-4">
+        <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 space-y-5 shadow-lg relative">
+          <div className="flex items-center justify-between border-b border-white/[0.07] pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 to-purple-600 p-0.5 shadow-[0_0_15px_rgba(212,175,55,0.3)]">
-                <div className="w-full h-full rounded-full bg-purple-950 flex items-center justify-center text-lg font-bold text-amber-200">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 to-purple-600 p-0.5 shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
+                <div className="w-full h-full rounded-full bg-[#0e1015] flex items-center justify-center text-lg font-bold text-amber-200">
                   {me.name.slice(0, 1).toUpperCase()}
                 </div>
               </div>
@@ -236,7 +236,7 @@ export function ProfilePanel({
                 <span className="text-[10px] font-bold uppercase tracking-widest text-amber-400">
                   Your Profile
                 </span>
-                <h2 className="text-xl font-bold text-white font-display text-glow-gold">
+                <h2 className="text-xl font-bold text-white font-display">
                   {me.name}
                 </h2>
               </div>
@@ -244,7 +244,7 @@ export function ProfilePanel({
             <button
               type="button"
               onClick={() => setEditingProfile(!editingProfile)}
-              className="text-xs font-bold text-amber-300 hover:text-white px-3 py-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 flex items-center gap-1.5"
+              className="text-xs font-bold text-amber-300 hover:text-white px-3 py-1.5 rounded-xl border border-white/[0.1] bg-amber-500/10 flex items-center gap-1.5"
             >
               {editingProfile ? <X className="w-3.5 h-3.5" /> : <Edit2 className="w-3.5 h-3.5" />}
               <span>{editingProfile ? "Cancel" : "Edit"}</span>
@@ -262,7 +262,7 @@ export function ProfilePanel({
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full rounded-xl border border-amber-500/30 bg-purple-950/40 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+                  className="w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
                 />
               </div>
 
@@ -274,7 +274,7 @@ export function ProfilePanel({
                   rows={2}
                   value={selfDesc}
                   onChange={(e) => setSelfDesc(e.target.value)}
-                  className="w-full rounded-xl border border-amber-500/30 bg-purple-950/40 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+                  className="w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
                 />
               </div>
 
@@ -287,7 +287,7 @@ export function ProfilePanel({
                   placeholder="quality time, physical touch, words of affirmation"
                   value={loveLangStr}
                   onChange={(e) => setLoveLangStr(e.target.value)}
-                  className="w-full rounded-xl border border-amber-500/30 bg-purple-950/40 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+                  className="w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
                 />
               </div>
 
@@ -300,7 +300,7 @@ export function ProfilePanel({
                   placeholder="cooking, cinema, stargazing"
                   value={hobbiesStr}
                   onChange={(e) => setHobbiesStr(e.target.value)}
-                  className="w-full rounded-xl border border-amber-500/30 bg-purple-950/40 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+                  className="w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
                 />
               </div>
 
@@ -321,7 +321,7 @@ export function ProfilePanel({
                 <span className="font-bold text-amber-300/80 uppercase tracking-wider block mb-1">
                   Bio & Spirit
                 </span>
-                <p className="text-slate-200 leading-relaxed font-medium bg-purple-950/40 p-3 rounded-xl border border-white/5">
+                <p className="text-slate-200 leading-relaxed font-medium bg-white/[0.03] p-3 rounded-xl border border-white/5">
                   {me.selfDescription || "No bio added yet."}
                 </p>
               </div>
@@ -335,7 +335,7 @@ export function ProfilePanel({
                     me.loveLanguages.map((l) => (
                       <span
                         key={l}
-                        className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-200 font-semibold"
+                        className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-white/[0.1] text-amber-200 font-semibold"
                       >
                         {l}
                       </span>
@@ -355,7 +355,7 @@ export function ProfilePanel({
                     me.hobbies.map((h) => (
                       <span
                         key={h}
-                        className="px-2.5 py-1 rounded-full bg-purple-900/40 border border-purple-800/40 text-slate-200"
+                        className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-slate-200"
                       >
                         {h}
                       </span>
@@ -370,16 +370,16 @@ export function ProfilePanel({
         </div>
 
         {/* Partner Profile */}
-        <div className="rounded-3xl glass-panel border border-purple-800/40 bg-purple-950/50 p-6 md:p-8 space-y-5 shadow-lg">
-          <div className="flex items-center justify-between border-b border-amber-500/20 pb-4">
+        <div className="rounded-3xl glass-panel border border-white/[0.08] bg-[#0e1015] p-6 md:p-8 space-y-5 shadow-lg">
+          <div className="flex items-center justify-between border-b border-white/[0.07] pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 p-0.5 shadow-[0_0_15px_rgba(168,85,247,0.3)]">
-                <div className="w-full h-full rounded-full bg-purple-950 flex items-center justify-center text-lg font-bold text-purple-200">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 p-0.5 shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
+                <div className="w-full h-full rounded-full bg-[#0e1015] flex items-center justify-center text-lg font-bold text-[#f7f6f2]">
                   {(partner?.name || "P").slice(0, 1).toUpperCase()}
                 </div>
               </div>
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-purple-300">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-300">
                   Partner Profile
                 </span>
                 <h2 className="text-xl font-bold text-white font-display">
@@ -387,7 +387,7 @@ export function ProfilePanel({
                 </h2>
               </div>
             </div>
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-purple-900/50 text-purple-200 border border-purple-700/40">
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/[0.04] text-[#f7f6f2] border border-white/[0.08]">
               Synced
             </span>
           </div>
@@ -395,16 +395,16 @@ export function ProfilePanel({
           {partner ? (
             <div className="space-y-4 text-xs">
               <div>
-                <span className="font-bold text-purple-300/80 uppercase tracking-wider block mb-1">
+                <span className="font-bold text-zinc-400 uppercase tracking-wider block mb-1">
                   Bio & Spirit
                 </span>
-                <p className="text-slate-200 leading-relaxed font-medium bg-purple-950/40 p-3 rounded-xl border border-white/5">
+                <p className="text-slate-200 leading-relaxed font-medium bg-white/[0.03] p-3 rounded-xl border border-white/5">
                   {partner.selfDescription || "Partner hasn't written a bio yet."}
                 </p>
               </div>
 
               <div>
-                <span className="font-bold text-purple-300/80 uppercase tracking-wider block mb-1">
+                <span className="font-bold text-zinc-400 uppercase tracking-wider block mb-1">
                   Love Languages
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -412,7 +412,7 @@ export function ProfilePanel({
                     partner.loveLanguages.map((l) => (
                       <span
                         key={l}
-                        className="px-2.5 py-1 rounded-full bg-purple-500/20 border border-purple-400/40 text-purple-200 font-semibold"
+                        className="px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/[0.15] text-[#f7f6f2] font-semibold"
                       >
                         {l}
                       </span>
@@ -424,7 +424,7 @@ export function ProfilePanel({
               </div>
 
               <div>
-                <span className="font-bold text-purple-300/80 uppercase tracking-wider block mb-1">
+                <span className="font-bold text-zinc-400 uppercase tracking-wider block mb-1">
                   Passions & Hobbies
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -432,7 +432,7 @@ export function ProfilePanel({
                     partner.hobbies.map((h) => (
                       <span
                         key={h}
-                        className="px-2.5 py-1 rounded-full bg-purple-900/40 border border-purple-800/40 text-slate-200"
+                        className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-slate-200"
                       >
                         {h}
                       </span>

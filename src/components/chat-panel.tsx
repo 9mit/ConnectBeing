@@ -867,7 +867,7 @@ export function ChatPanel({
             <span
               className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
                 health === "reconnecting"
-                  ? "bg-amber-500/10 text-amber-300 border border-amber-500/20"
+                  ? "bg-amber-500/10 text-amber-300 border border-white/[0.07]"
                   : "bg-red-500/10 text-red-300 border border-red-500/20"
               }`}
             >

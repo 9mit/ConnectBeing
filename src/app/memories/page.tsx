@@ -20,7 +20,7 @@ export default async function MemoriesPage() {
           <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400">
             Vault of Us
           </span>
-          <h1 className="text-4xl font-extrabold tracking-tight text-white font-display mt-1 text-glow-gold">
+          <h1 className="text-4xl font-extrabold tracking-tight text-white font-display mt-1">
             Relationship Memories
           </h1>
           <p className="mt-2 text-sm text-slate-300 font-medium">

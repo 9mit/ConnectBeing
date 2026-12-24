@@ -55,20 +55,20 @@ export default async function MovieMemoryPage({
           ← Back to Theater
         </Link>
         
-        <div className="relative rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 shadow-2xl overflow-hidden backdrop-blur-2xl">
-          <div className="p-8 md:p-10 text-center border-b border-amber-500/20 relative">
+        <div className="relative rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] shadow-2xl overflow-hidden backdrop-blur-2xl">
+          <div className="p-8 md:p-10 text-center border-b border-white/[0.07] relative">
             <div className="absolute inset-0 bg-gradient-to-b from-amber-500/10 to-transparent pointer-events-none" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-400 bg-amber-500/10 px-3.5 py-1 rounded-full border border-amber-500/20">
+            <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-400 bg-amber-500/10 px-3.5 py-1 rounded-full border border-white/[0.07]">
               Watch Memory
             </span>
-            <h1 className="mt-4 text-3xl sm:text-4xl font-extrabold text-white font-display tracking-tight text-glow-gold">
+            <h1 className="mt-4 text-3xl sm:text-4xl font-extrabold text-white font-display tracking-tight">
               {memory.title}
             </h1>
             <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-slate-400">
               Watched Together on {formatDateMedium(memory.date)}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-xs font-bold text-amber-200">
+              <span className="rounded-full border border-white/[0.1] bg-amber-500/10 px-4 py-1.5 text-xs font-bold text-amber-200">
                 ⏱️ {memory.watchDuration} minutes together
               </span>
               {memory.provider && (

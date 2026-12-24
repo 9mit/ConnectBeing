@@ -90,16 +90,16 @@ export function VerifyPanel() {
   const showCodeExchange = expired || dueSoon || !isVerified || showEarlyExchange;
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 shadow-[0_0_35px_rgba(212,175,55,0.12)]">
+    <div className="mx-auto max-w-lg space-y-6 rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 shadow-[0_12px_36px_rgba(0,0,0,0.4)]">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-white font-display text-glow-gold">Weekly Verification</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-white font-display">Weekly Verification</h1>
         <p className="mt-2 text-sm text-slate-300 font-medium leading-relaxed">
           Once a week, one partner shares a verification code and the other enters it.
           When verified, both partners remain unlocked until the next verification date.
         </p>
       </div>
 
-      <div className="rounded-xl border border-amber-500/30 bg-purple-950/70 px-4 py-3 text-sm text-amber-200 font-medium shadow-inner">
+      <div className="rounded-xl border border-white/[0.1] bg-[#12141c]/95 px-4 py-3 text-sm text-amber-200 font-medium shadow-inner">
         {expired ? (
           <div className="space-y-1">
             <p className="text-red-400 font-bold text-base flex items-center gap-2">
@@ -172,12 +172,12 @@ export function VerifyPanel() {
             type="button"
             disabled={pending}
             onClick={onReveal}
-            className="rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-purple-950 hover:from-amber-300 hover:to-amber-500 disabled:opacity-50 transition-all shadow-[0_0_20px_rgba(212,175,55,0.35)] active:scale-[0.98]"
+            className="rounded-xl bg-gradient-to-r from-[#f7f6f2] via-[#f2ede2] to-[#e6d7bc] px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-[#07080b] hover:from-white hover:to-[#f5e9d3] disabled:opacity-50 transition-all shadow-[0_0_20px_rgba(212,175,55,0.35)] active:scale-[0.98]"
           >
             {pending ? "Revealing…" : "Show this week’s code"}
           </button>
           {code ? (
-            <p className="font-mono text-3xl font-extrabold tracking-[0.3em] text-amber-300 bg-purple-950/80 px-6 py-3.5 rounded-xl border border-amber-500/40 inline-block select-all shadow-[0_0_20px_rgba(212,175,55,0.25)]">
+            <p className="font-mono text-3xl font-extrabold tracking-[0.3em] text-amber-300 bg-[#12141c]/95 px-6 py-3.5 rounded-xl border border-amber-200/25 inline-block select-all shadow-[0_0_20px_rgba(212,175,55,0.25)]">
               {code}
             </p>
           ) : null}
@@ -195,19 +195,19 @@ export function VerifyPanel() {
             maxLength={8}
             placeholder="XXXXXXXX"
             aria-label="Verification code"
-            className="w-full rounded-xl border border-amber-500/30 bg-purple-950/40 px-4 py-3 font-mono tracking-widest text-base text-white outline-none focus:border-amber-400 focus:bg-purple-900/60 transition-all"
+            className="w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-4 py-3 font-mono tracking-widest text-base text-white outline-none focus:border-amber-400 focus:bg-white/[0.06] transition-all"
           />
           <button
             type="submit"
             disabled={pending || input.length !== 8}
-            className="rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-purple-950 hover:from-amber-300 hover:to-amber-500 disabled:opacity-50 transition-all shadow-[0_0_20px_rgba(212,175,55,0.35)] active:scale-[0.98]"
+            className="rounded-xl bg-gradient-to-r from-[#f7f6f2] via-[#f2ede2] to-[#e6d7bc] px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-[#07080b] hover:from-white hover:to-[#f5e9d3] disabled:opacity-50 transition-all shadow-[0_0_20px_rgba(212,175,55,0.35)] active:scale-[0.98]"
           >
             {pending ? "Verifying…" : "Verify"}
           </button>
         </form>
       ) : null}
 
-      {message ? <p className="text-sm font-bold text-amber-300 bg-purple-950/80 border border-amber-500/30 px-4 py-2.5 rounded-xl text-center">{message}</p> : null}
+      {message ? <p className="text-sm font-bold text-amber-300 bg-[#12141c]/95 border border-white/[0.1] px-4 py-2.5 rounded-xl text-center">{message}</p> : null}
       {error ? <p className="text-sm font-bold text-red-300 bg-red-950/70 border border-red-500/30 px-4 py-2.5 rounded-xl text-center">{error}</p> : null}
     </div>
   );

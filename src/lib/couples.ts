@@ -1,10 +1,12 @@
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, or } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
   couples,
   coupleMembers,
   inviteTokens,
+  matchmakingConnections,
+  matchmakingProfiles,
   users,
   onboardingProfiles,
   inAppNotifications,
@@ -220,6 +222,42 @@ export async function acceptInviteAndJoinCouple(input: {
 
     partnerId = tokenRow.inviterId;
 
+    // Anti-cheater / TOCTOU guard: verify neither inviter nor acceptor already belongs to another active couple.
+    const pairedIds = [tokenRow.inviterId, acceptingUserId];
+    const [existingActiveCouple, existingActiveMember] = await Promise.all([
+      tx.query.couples.findFirst({
+        where: and(
+          eq(couples.status, "active"),
+          isNotNull(couples.userBId),
+          or(
+            inArray(couples.userAId, pairedIds),
+            inArray(couples.userBId, pairedIds),
+          ),
+        ),
+        columns: { id: true, userAId: true, userBId: true },
+      }),
+      tx.query.coupleMembers.findFirst({
+        where: and(
+          eq(coupleMembers.status, "active"),
+          inArray(coupleMembers.userId, pairedIds),
+        ),
+        with: { couple: { columns: { id: true, status: true, userBId: true } } },
+      }),
+    ]);
+
+    if (
+      existingActiveCouple ||
+      (existingActiveMember?.couple &&
+        existingActiveMember.couple.status === "active" &&
+        existingActiveMember.couple.userBId)
+    ) {
+      throw new AppError(
+        "ALREADY_IN_COUPLE",
+        "One of the accounts is already connected to an active relationship.",
+        409,
+      );
+    }
+
     // Resolve target couple
     let targetCoupleId = tokenRow.coupleId;
 
@@ -351,6 +389,31 @@ export async function acceptInviteAndJoinCouple(input: {
           eq(inviteTokens.status, "pending"),
         ),
       );
+
+    // Anti-cheater invariant: disable matchmaking and close open intro connections for both newly paired partners.
+    const now = new Date();
+    await tx
+      .update(matchmakingProfiles)
+      .set({
+        matchmakingEnabled: false,
+        matchmakingPaused: true,
+        pausedAt: now,
+        updatedAt: now,
+      })
+      .where(inArray(matchmakingProfiles.userId, pairedIds));
+
+    await tx
+      .update(matchmakingConnections)
+      .set({ status: "disconnected", updatedAt: now })
+      .where(
+        and(
+          eq(matchmakingConnections.status, "connected"),
+          or(
+            inArray(matchmakingConnections.userAId, pairedIds),
+            inArray(matchmakingConnections.userBId, pairedIds),
+          ),
+        ),
+      );
   });
 
   // Clean up Redis invite cache
@@ -452,6 +515,41 @@ export async function createCoupleFromInvite(input: {
       throw new AppError("INVITE_TOKEN_INVALID", "Invite token has already been claimed.", 400);
     }
 
+    const pairedIds = [input.userAId, input.userBId];
+    const [existingActiveCouple, existingActiveMember] = await Promise.all([
+      tx.query.couples.findFirst({
+        where: and(
+          eq(couples.status, "active"),
+          isNotNull(couples.userBId),
+          or(
+            inArray(couples.userAId, pairedIds),
+            inArray(couples.userBId, pairedIds),
+          ),
+        ),
+        columns: { id: true },
+      }),
+      tx.query.coupleMembers.findFirst({
+        where: and(
+          eq(coupleMembers.status, "active"),
+          inArray(coupleMembers.userId, pairedIds),
+        ),
+        with: { couple: { columns: { id: true, status: true, userBId: true } } },
+      }),
+    ]);
+
+    if (
+      existingActiveCouple ||
+      (existingActiveMember?.couple &&
+        existingActiveMember.couple.status === "active" &&
+        existingActiveMember.couple.userBId)
+    ) {
+      throw new AppError(
+        "ALREADY_IN_COUPLE",
+        "One of the accounts is already connected to an active relationship.",
+        409,
+      );
+    }
+
     const verifiedUntil = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
     await tx.insert(couples).values({
@@ -489,6 +587,30 @@ export async function createCoupleFromInvite(input: {
       .update(users)
       .set({ coupleId, updatedAt: new Date() })
       .where(eq(users.id, input.userBId));
+
+    const now = new Date();
+    await tx
+      .update(matchmakingProfiles)
+      .set({
+        matchmakingEnabled: false,
+        matchmakingPaused: true,
+        pausedAt: now,
+        updatedAt: now,
+      })
+      .where(inArray(matchmakingProfiles.userId, pairedIds));
+
+    await tx
+      .update(matchmakingConnections)
+      .set({ status: "disconnected", updatedAt: now })
+      .where(
+        and(
+          eq(matchmakingConnections.status, "connected"),
+          or(
+            inArray(matchmakingConnections.userAId, pairedIds),
+            inArray(matchmakingConnections.userBId, pairedIds),
+          ),
+        ),
+      );
   });
 
   return coupleId;

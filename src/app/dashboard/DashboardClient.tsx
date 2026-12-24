@@ -18,6 +18,7 @@ import {
   Smile,
   Clock,
   Palette,
+  Gamepad2,
 } from "lucide-react";
 
 import { SITE } from "@/content/site";
@@ -393,7 +394,25 @@ export function DashboardClient({ data }: DashboardProps) {
           </Link>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 items-stretch">
+          {/* Couple Games Lounge */}
+          <Link
+            href="/games"
+            className="p-5 rounded-2xl bg-[#0e1015] border border-white/[0.06] hover:border-amber-200/30 transition-all flex items-center gap-4 group"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-amber-300/[0.08] border border-amber-200/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <Gamepad2 className="w-5 h-5 text-amber-200/90" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-medium text-[#f7f6f2]">
+                Games Lounge
+              </h3>
+              <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+                Chess, Ludo, Snakes &amp; Ladders, and Uno in real time.
+              </p>
+            </div>
+          </Link>
+
           {/* Companion Buddy (living expression, not a statistics card) */}
           <Link
             href="/pet"

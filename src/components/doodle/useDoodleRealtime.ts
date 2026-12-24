@@ -27,10 +27,9 @@ function isValidIncomingStroke(s: any): s is DoodleStroke {
   if (typeof s.color !== "string" || !HEX_COLOR_REGEX.test(s.color)) return false;
   if (typeof s.width !== "number" || isNaN(s.width) || s.width <= 0 || s.width > 100) return false;
   if (!Array.isArray(s.points) || s.points.length === 0 || s.points.length > 5000) return false;
-  const sampleLimit = Math.min(s.points.length, 30);
-  for (let i = 0; i < sampleLimit; i++) {
+  for (let i = 0; i < s.points.length; i++) {
     const pt = s.points[i];
-    if (!pt || typeof pt.x !== "number" || typeof pt.y !== "number" || isNaN(pt.x) || isNaN(pt.y)) return false;
+    if (!pt || typeof pt.x !== "number" || typeof pt.y !== "number" || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return false;
     if (pt.x < 0 || pt.x > 1 || pt.y < 0 || pt.y > 1) return false;
   }
   return true;

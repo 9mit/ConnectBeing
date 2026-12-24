@@ -137,16 +137,16 @@ export function InviteGenerator() {
   // Partner has officially joined! Show celebration modal before redirect
   if (partnerJoined) {
     return (
-      <div className="rounded-3xl border border-amber-500/50 bg-gradient-to-b from-purple-950/90 via-[#0e041d] to-[#07020f] p-8 text-center space-y-6 shadow-[0_0_50px_rgba(212,175,55,0.35)] animate-in fade-in zoom-in-95 duration-500">
+      <div className="rounded-3xl border border-amber-200/25 bg-gradient-to-b from-purple-950/90 via-[#0e041d] to-[#07020f] p-8 text-center space-y-6 shadow-[0_0_50px_rgba(212,175,55,0.35)] animate-in fade-in zoom-in-95 duration-500">
         <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-rose-500 to-amber-400 border-2 border-amber-300 flex items-center justify-center text-4xl mx-auto shadow-[0_0_35px_rgba(244,63,94,0.5)] animate-bounce">
           🎉
         </div>
 
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-500/30 bg-amber-500/15 text-amber-300 text-xs font-bold uppercase tracking-widest shadow-inner">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/[0.1] bg-amber-500/15 text-amber-300 text-xs font-bold uppercase tracking-widest shadow-inner">
             <Sparkles className="w-3.5 h-3.5" /> Connection Established
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-white font-display text-glow-gold tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-white font-display tracking-tight">
             Your Partner Is Here!
           </h2>
           <p className="text-sm sm:text-base text-slate-200 max-w-md mx-auto leading-relaxed">
@@ -163,7 +163,7 @@ export function InviteGenerator() {
               router.push("/dashboard");
               router.refresh();
             }}
-            className="w-full sm:w-auto py-4 px-9 rounded-2xl border border-amber-400/80 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-slate-950 font-extrabold text-xs uppercase tracking-widest hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 mx-auto shadow-[0_0_30px_rgba(212,175,55,0.4)] disabled:opacity-75"
+            className="w-full sm:w-auto py-4 px-9 rounded-2xl border border-amber-400/80 bg-gradient-to-r from-[#f7f6f2] via-[#f2ede2] to-[#e6d7bc] text-slate-950 font-extrabold text-xs uppercase tracking-widest hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 mx-auto shadow-[0_0_30px_rgba(212,175,55,0.4)] disabled:opacity-75"
           >
             <span>{entering ? "Entering Sanctuary…" : `Enter Sanctuary With ${partnerJoined.partnerName}`}</span>
             <Heart className="w-4 h-4 fill-current text-rose-800" />
@@ -183,7 +183,7 @@ export function InviteGenerator() {
           type="button"
           disabled={pending || loadingActive}
           onClick={handleGenerate}
-          className="rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-7 py-4 text-sm font-extrabold text-purple-950 hover:from-amber-300 hover:to-amber-500 disabled:opacity-60 transition-all shadow-[0_0_25px_rgba(212,175,55,0.35)] flex items-center gap-2.5 active:scale-[0.98]"
+          className="rounded-2xl bg-gradient-to-r from-[#f7f6f2] via-[#f2ede2] to-[#e6d7bc] px-7 py-4 text-sm font-extrabold text-[#07080b] hover:from-white hover:to-[#f5e9d3] disabled:opacity-60 transition-all shadow-[0_0_25px_rgba(212,175,55,0.35)] flex items-center gap-2.5 active:scale-[0.98]"
         >
           <Sparkles className="w-4 h-4" />
           <span>
@@ -197,7 +197,7 @@ export function InviteGenerator() {
       ) : null}
 
       {url ? (
-        <div className="rounded-3xl glass-panel border border-amber-500/40 bg-gradient-to-b from-purple-950/60 to-[#0d031c]/90 p-6 sm:p-7 space-y-5 shadow-[0_0_30px_rgba(212,175,55,0.15)] animate-in fade-in duration-300">
+        <div className="rounded-3xl glass-panel border border-amber-200/25 bg-gradient-to-b from-purple-950/60 to-[#0d031c]/90 p-6 sm:p-7 space-y-5 shadow-[0_0_30px_rgba(212,175,55,0.15)] animate-in fade-in duration-300">
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <p className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
@@ -212,7 +212,7 @@ export function InviteGenerator() {
                   <span>Partner opened link! Waiting to join…</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium text-amber-300/90 bg-amber-500/10 border border-amber-500/20 self-start sm:self-auto">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium text-amber-300/90 bg-amber-500/10 border border-white/[0.07] self-start sm:self-auto">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
                   <span>Waiting for partner to open link…</span>
                 </span>
@@ -220,7 +220,7 @@ export function InviteGenerator() {
             </div>
 
             <div className="mt-3 relative group">
-              <p className="break-all text-xs sm:text-sm font-bold text-amber-200 font-mono bg-purple-950/70 border border-amber-500/30 p-4 rounded-2xl shadow-inner select-all">
+              <p className="break-all text-xs sm:text-sm font-bold text-amber-200 font-mono bg-[#12141c]/95 border border-white/[0.1] p-4 rounded-2xl shadow-inner select-all">
                 {url}
               </p>
             </div>
@@ -232,7 +232,7 @@ export function InviteGenerator() {
               className={`rounded-xl px-6 py-3 text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-2 shadow-lg ${
                 copied
                   ? "bg-emerald-500 text-slate-950 shadow-emerald-500/25 scale-[1.02]"
-                  : "bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-purple-950 hover:from-amber-300 hover:to-amber-500 shadow-amber-500/25 active:scale-[0.98]"
+                  : "bg-gradient-to-r from-[#f7f6f2] via-[#f2ede2] to-[#e6d7bc] text-[#07080b] hover:from-white hover:to-[#f5e9d3] shadow-amber-500/25 active:scale-[0.98]"
               }`}
               onClick={handleCopy}
             >

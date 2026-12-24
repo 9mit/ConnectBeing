@@ -151,7 +151,7 @@ export function TogetherClient({ upNextSessions, vaultMemories }: TogetherProps)
         <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full blur-[100px] opacity-30 bg-amber-500/50 ambient-pulse" />
 
         <div className="relative z-10 flex flex-col items-center">
-          <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400/80 mb-3 sm:mb-4 bg-amber-500/10 px-3.5 py-1.5 rounded-full border border-amber-500/20 shadow-[0_0_20px_rgba(251,191,36,0.15)]">
+          <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400/80 mb-3 sm:mb-4 bg-amber-500/10 px-3.5 py-1.5 rounded-full border border-white/[0.07] shadow-[0_0_20px_rgba(251,191,36,0.15)]">
             Virtual Theater
           </span>
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold text-transparent bg-clip-text bg-gradient-to-b from-white to-white/60 font-display tracking-tight text-glow">
@@ -269,7 +269,7 @@ export function TogetherClient({ upNextSessions, vaultMemories }: TogetherProps)
                               Continue Watching
                             </span>
                           ) : (
-                            <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-500/15 px-2.5 py-1 rounded-full border border-amber-500/20">
+                            <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-500/15 px-2.5 py-1 rounded-full border border-white/[0.07]">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                               Scheduled
                             </span>
@@ -308,7 +308,7 @@ export function TogetherClient({ upNextSessions, vaultMemories }: TogetherProps)
                       )}
 
                       {session.invitationMessage && (
-                        <p className="mt-4 text-xs italic text-slate-200 bg-black/40 border-l-2 border-amber-500/50 p-3 rounded-r-xl">
+                        <p className="mt-4 text-xs italic text-slate-200 bg-black/40 border-l-2 border-amber-200/25 p-3 rounded-r-xl">
                           &ldquo;{session.invitationMessage}&rdquo;
                         </p>
                       )}
@@ -321,7 +321,7 @@ export function TogetherClient({ upNextSessions, vaultMemories }: TogetherProps)
                         className={`flex-1 inline-flex justify-center items-center gap-2 rounded-xl px-4 py-3 text-[11px] font-extrabold uppercase tracking-widest transition-all duration-300 backdrop-blur-sm shadow-md active:scale-95 ${
                           isUnfinished
                             ? "bg-rose-600 hover:bg-rose-500 text-white shadow-rose-600/20"
-                            : "bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-white shadow-amber-500/15"
+                            : "bg-amber-500/20 hover:bg-amber-500/30 border border-white/[0.1] text-white shadow-amber-500/15"
                         }`}
                       >
                         {isUnfinished ? (
@@ -385,7 +385,7 @@ export function TogetherClient({ upNextSessions, vaultMemories }: TogetherProps)
               return (
                 <div
                   key={memory.id}
-                  className="group relative rounded-2xl glass-panel border border-white/[0.08] bg-[#0a0812]/90 p-4 hover:border-amber-500/30 hover:bg-white/[0.03] transition-all duration-300 flex flex-col justify-between"
+                  className="group relative rounded-2xl glass-panel border border-white/[0.08] bg-[#0a0812]/90 p-4 hover:border-white/[0.1] hover:bg-white/[0.03] transition-all duration-300 flex flex-col justify-between"
                 >
                   <Link href={`/together/memory/${memory.sessionId}`} className="block">
                     <div className="aspect-video w-full rounded-xl bg-[#050208] border border-white/10 mb-3 relative overflow-hidden flex items-center justify-center">

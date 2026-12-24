@@ -468,8 +468,8 @@ export function CallPanel({
   }
 
   return (
-    <div className="space-y-5 sm:space-y-6 rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-4 sm:p-6 md:p-8 shadow-[0_0_35px_rgba(212,175,55,0.12)]">
-      <div className="flex flex-wrap gap-x-4 sm:gap-x-6 gap-y-2 text-xs sm:text-sm text-amber-300/80 border-b border-amber-500/20 pb-3 sm:pb-4 font-medium">
+    <div className="space-y-5 sm:space-y-6 rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-4 sm:p-6 md:p-8 shadow-[0_12px_36px_rgba(0,0,0,0.4)]">
+      <div className="flex flex-wrap gap-x-4 sm:gap-x-6 gap-y-2 text-xs sm:text-sm text-amber-300/80 border-b border-white/[0.07] pb-3 sm:pb-4 font-medium">
         <div>
           Status: <strong className="text-amber-200 capitalize">{status}</strong>
         </div>
@@ -480,13 +480,13 @@ export function CallPanel({
           Network: <strong className="text-amber-200 capitalize">{quality}</strong>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="hidden sm:inline">Hold <kbd className="rounded bg-purple-900 text-amber-200 px-1.5 py-0.5 border border-amber-500/30 text-[10px] font-bold">Space</kbd> or </span>
+          <span className="hidden sm:inline">Hold <kbd className="rounded bg-white/[0.08] text-amber-200 px-1.5 py-0.5 border border-white/[0.12] text-[10px] font-bold">Space</kbd> or </span>
           <span>PTT:</span>
           <span className="text-amber-400/80 font-bold">{pttHeld ? " (live)" : " (muted)"}</span>
         </div>
       </div>
       <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
-        <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-purple-950/80 border border-amber-500/30 shadow-inner">
+        <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#12141c]/95 border border-white/[0.1] shadow-inner">
           <video
             ref={localVideoRef}
             autoPlay
@@ -494,18 +494,18 @@ export function CallPanel({
             playsInline
             className="w-full h-full object-cover"
           />
-          <div className="absolute top-3 left-3 bg-purple-950/80 backdrop-blur-md px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-lg text-[9px] font-bold uppercase tracking-widest text-amber-300 border border-amber-500/30 shadow-md">
+          <div className="absolute top-3 left-3 bg-[#12141c]/95 backdrop-blur-md px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-lg text-[9px] font-bold uppercase tracking-widest text-amber-300 border border-white/[0.1] shadow-md">
             You
           </div>
         </div>
-        <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-purple-950/80 border border-amber-500/30 shadow-inner">
+        <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#12141c]/95 border border-white/[0.1] shadow-inner">
           <video
             ref={remoteVideoRef}
             autoPlay
             playsInline
             className="w-full h-full object-cover"
           />
-          <div className="absolute top-3 left-3 bg-purple-950/80 backdrop-blur-md px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-lg text-[9px] font-bold uppercase tracking-widest text-amber-300 border border-amber-500/30 shadow-md">
+          <div className="absolute top-3 left-3 bg-[#12141c]/95 backdrop-blur-md px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-lg text-[9px] font-bold uppercase tracking-widest text-amber-300 border border-white/[0.1] shadow-md">
             Partner
           </div>
         </div>
@@ -518,7 +518,7 @@ export function CallPanel({
           onClick={() => void startCall()}
           disabled={!subscribed || status === "calling"}
           aria-label="Start video call"
-          className="rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-4 sm:px-6 py-3.5 min-h-[46px] text-xs font-extrabold uppercase tracking-wider text-purple-950 hover:from-amber-300 hover:to-amber-500 disabled:opacity-50 transition-all shadow-[0_0_20px_rgba(212,175,55,0.35)] active:scale-[0.98] flex items-center justify-center gap-1.5"
+          className="rounded-xl bg-gradient-to-r from-[#f7f6f2] via-[#f2ede2] to-[#e6d7bc] px-4 sm:px-6 py-3.5 min-h-[46px] text-xs font-extrabold uppercase tracking-wider text-[#07080b] hover:from-white hover:to-[#f5e9d3] disabled:opacity-50 transition-all shadow-[0_0_20px_rgba(212,175,55,0.35)] active:scale-[0.98] flex items-center justify-center gap-1.5"
         >
           {status === "calling" ? "Calling…" : "📞 Start Call"}
         </button>
@@ -547,8 +547,8 @@ export function CallPanel({
           }}
           className={`rounded-xl px-4 sm:px-5 py-3.5 min-h-[46px] text-xs font-bold uppercase tracking-wider transition-all select-none touch-none touch-manipulation active:scale-[0.98] flex items-center justify-center gap-1.5 ${
             pttHeld
-              ? "bg-amber-400 text-purple-950 shadow-[0_0_15px_#fbbf24]"
-              : "border border-amber-500/30 bg-purple-950/40 text-amber-300 hover:bg-purple-900/60"
+              ? "bg-amber-400 text-[#07080b] shadow-[0_0_15px_#fbbf24]"
+              : "border border-white/[0.1] bg-white/[0.03] text-amber-300 hover:bg-white/[0.08]"
           }`}
         >
           🎤 Push to talk
@@ -557,7 +557,7 @@ export function CallPanel({
           type="button"
           onClick={toggleCamera}
           aria-label={cameraOn ? "Turn camera off" : "Turn camera on"}
-          className="rounded-xl border border-amber-500/30 bg-purple-950/40 text-amber-200 hover:bg-purple-900/60 px-4 sm:px-5 py-3.5 min-h-[46px] text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.98] flex items-center justify-center gap-1.5"
+          className="rounded-xl border border-white/[0.1] bg-white/[0.03] text-amber-200 hover:bg-white/[0.08] px-4 sm:px-5 py-3.5 min-h-[46px] text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.98] flex items-center justify-center gap-1.5"
         >
           📷 {cameraOn ? "Cam off" : "Cam on"}
         </button>
@@ -572,7 +572,7 @@ export function CallPanel({
       </div>
 
       {incomingCallId && status === "idle" ? (
-        <p className="text-xs font-bold text-amber-200 bg-amber-500/20 border border-amber-500/40 px-4 py-3 rounded-2xl text-center shadow-[0_0_15px_rgba(212,175,55,0.2)]">
+        <p className="text-xs font-bold text-amber-200 bg-amber-500/20 border border-amber-200/25 px-4 py-3 rounded-2xl text-center shadow-[0_0_15px_rgba(212,175,55,0.2)]">
           🔔 Incoming call — stay on this page. Call will connect automatically.
         </p>
       ) : null}
@@ -582,7 +582,7 @@ export function CallPanel({
         </p>
       ) : null}
       {quality === "poor" ? (
-        <p className="text-xs font-bold text-amber-300 bg-purple-950/90 border border-amber-500/40 px-4 py-3 rounded-2xl text-center">
+        <p className="text-xs font-bold text-amber-300 bg-[#12141c]/95 border border-amber-200/25 px-4 py-3 rounded-2xl text-center">
           📶 Poor connection — lowering video bitrate dynamically.
         </p>
       ) : null}

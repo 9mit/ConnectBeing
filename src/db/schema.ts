@@ -145,6 +145,19 @@ export const connectionStatusEnum = pgEnum("connection_status", [
   "blocked",
 ]);
 
+export const gameTypeEnum = pgEnum("game_type", [
+  "ludo",
+  "chess",
+  "snakes",
+  "uno",
+]);
+
+export const gameStatusEnum = pgEnum("game_status", [
+  "active",
+  "completed",
+  "abandoned",
+]);
+
 // ---------------------------------------------------------------------------
 // users
 // Passwords live exclusively in Supabase Auth — never duplicated here.
@@ -1235,6 +1248,55 @@ export const doodleCanvases = pgTable(
 );
 
 // ---------------------------------------------------------------------------
+// game_sessions — server-authoritative real-time games for couples
+// ---------------------------------------------------------------------------
+
+export const gameSessions = pgTable(
+  "game_sessions",
+  {
+    id: text("id").primaryKey(),
+    coupleId: text("couple_id")
+      .notNull()
+      .references(() => couples.id, { onDelete: "cascade" }),
+    gameType: gameTypeEnum("game_type").notNull(),
+    status: gameStatusEnum("status").notNull().default("active"),
+    playerAId: text("player_a_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    playerBId: text("player_b_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    currentTurnUserId: text("current_turn_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    winnerUserId: text("winner_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    state: jsonb("state").$type<Record<string, unknown>>().notNull(),
+    version: integer("version").notNull().default(1),
+    moveCount: integer("move_count").notNull().default(0),
+    lastMoveAt: timestamp("last_move_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("game_sessions_couple_type_status_idx").on(
+      table.coupleId,
+      table.gameType,
+      table.status,
+    ),
+    index("game_sessions_couple_updated_idx").on(
+      table.coupleId,
+      table.updatedAt,
+    ),
+  ],
+);
+
+// ---------------------------------------------------------------------------
 // Relations
 // ---------------------------------------------------------------------------
 
@@ -1347,6 +1409,24 @@ export const couplesRelations = relations(couples, ({ one, many }) => ({
   doodleCanvas: one(doodleCanvases, {
     fields: [couples.id],
     references: [doodleCanvases.coupleId],
+  }),
+  gameSessions: many(gameSessions),
+}));
+
+export const gameSessionsRelations = relations(gameSessions, ({ one }) => ({
+  couple: one(couples, {
+    fields: [gameSessions.coupleId],
+    references: [couples.id],
+  }),
+  playerA: one(users, {
+    fields: [gameSessions.playerAId],
+    references: [users.id],
+    relationName: "gamePlayerA",
+  }),
+  playerB: one(users, {
+    fields: [gameSessions.playerBId],
+    references: [users.id],
+    relationName: "gamePlayerB",
   }),
 }));
 

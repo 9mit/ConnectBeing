@@ -157,13 +157,13 @@ export function LocationShare({
   return (
     <div className="space-y-8 max-w-4xl mx-auto">
       {/* Header Banner */}
-      <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-[0_0_35px_rgba(212,175,55,0.12)]">
+      <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-[0_12px_36px_rgba(0,0,0,0.4)]">
         <div>
           <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400 flex items-center gap-1.5">
             <Compass className="w-3.5 h-3.5 text-amber-400" />
             <span>Privacy-Preserved Distance Sync</span>
           </span>
-          <h1 className="text-3xl font-extrabold text-white font-display mt-1 text-glow-gold">
+          <h1 className="text-3xl font-extrabold text-white font-display mt-1">
             Live Distance & Presence
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 font-medium mt-1">
@@ -186,7 +186,7 @@ export function LocationShare({
       </div>
 
       {/* Privacy Mode Option */}
-      <div className="flex items-center justify-between px-5 py-3 rounded-2xl border border-white/[0.08] bg-purple-950/30 backdrop-blur-md">
+      <div className="flex items-center justify-between px-5 py-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] backdrop-blur-md">
         <div className="flex items-center gap-3">
           <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
           <div>
@@ -206,11 +206,11 @@ export function LocationShare({
 
       {/* Distance Metric Card */}
       {distanceKm !== null ? (
-        <div className="rounded-2xl glass-panel border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-purple-950/40 to-pink-500/10 p-6 text-center shadow-lg">
+        <div className="rounded-2xl glass-panel border border-white/[0.1] bg-gradient-to-r from-amber-500/10 via-purple-950/40 to-pink-500/10 p-6 text-center shadow-lg">
           <span className="text-[10px] font-bold uppercase tracking-widest text-amber-400">
             Distance Between Souls
           </span>
-          <div className="text-4xl font-extrabold text-white font-display mt-1 text-glow-gold flex items-center justify-center gap-2">
+          <div className="text-4xl font-extrabold text-white font-display mt-1 flex items-center justify-center gap-2">
             <Heart className="w-6 h-6 text-rose-400 fill-rose-400" />
             <span>{distanceKm === 0 ? "Together in the same room" : `${distanceKm} km apart`}</span>
           </div>
@@ -219,7 +219,7 @@ export function LocationShare({
           </p>
         </div>
       ) : (
-        <div className="rounded-2xl glass-panel p-4 border border-amber-500/15 bg-purple-950/30 text-xs text-slate-300 flex items-center justify-between gap-4">
+        <div className="rounded-2xl glass-panel p-4 border border-white/[0.07] bg-white/[0.03] text-xs text-slate-300 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>
@@ -232,7 +232,7 @@ export function LocationShare({
       )}
 
       {/* Map View */}
-      <div className="rounded-3xl overflow-hidden border border-amber-500/30 shadow-2xl">
+      <div className="rounded-3xl overflow-hidden border border-white/[0.1] shadow-2xl">
         <MapView myPos={myPos} partnerPos={partnerPos} />
       </div>
     </div>

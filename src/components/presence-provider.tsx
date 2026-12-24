@@ -493,7 +493,7 @@ export function PresenceProvider({
             transition={{ type: "spring", stiffness: 400, damping: 28 }}
             className="fixed top-5 left-1/2 -translate-x-1/2 z-50 w-full max-w-md px-4 pointer-events-auto"
           >
-            <div className="relative overflow-hidden rounded-3xl border border-amber-500/50 bg-[#0d0216]/95 p-4 sm:p-5 backdrop-blur-3xl shadow-[0_15px_50px_rgba(212,175,55,0.35)] flex items-center gap-4">
+            <div className="relative overflow-hidden rounded-3xl border border-amber-200/25 bg-[#0d0216]/95 p-4 sm:p-5 backdrop-blur-3xl shadow-[0_15px_50px_rgba(212,175,55,0.35)] flex items-center gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-rose-500 to-amber-500 text-2xl border border-amber-300 shadow-[0_0_15px_rgba(244,63,94,0.4)] animate-bounce">
                 {activeNotification.kind === "watch"
                   ? "🍿"

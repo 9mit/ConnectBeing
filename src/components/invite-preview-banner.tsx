@@ -57,11 +57,11 @@ export function InvitePreviewBanner({ token }: { token: string }) {
         <img
           src={preview.avatarUrl}
           alt=""
-          className="h-16 w-16 rounded-full object-cover border border-amber-500/40 shadow-[0_0_15px_rgba(212,175,55,0.3)]"
+          className="h-16 w-16 rounded-full object-cover border border-amber-200/25 shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
         />
       ) : (
         <div
-          className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 to-purple-700 border border-amber-400/50 text-lg font-bold text-amber-100 shadow-[0_0_20px_rgba(212,175,55,0.3)]"
+          className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 to-purple-700 border border-amber-200/35 text-lg font-bold text-amber-100 shadow-[0_0_20px_rgba(212,175,55,0.3)]"
           aria-hidden
         >
           {initials(preview.displayName)}
@@ -69,7 +69,7 @@ export function InvitePreviewBanner({ token }: { token: string }) {
       )}
       <p className="text-sm text-slate-300 leading-relaxed max-w-xs">
         You have been invited by{" "}
-        <span className="font-semibold text-amber-300 text-glow-gold">{preview.displayName}</span>{" "}
+        <span className="font-semibold text-amber-300">{preview.displayName}</span>{" "}
         to join {BRAND.name}.
       </p>
     </div>

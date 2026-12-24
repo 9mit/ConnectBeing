@@ -1,7 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { EyeOff, ServerOff, KeyRound, Smartphone } from "lucide-react";
+import Link from "next/link";
+import { EyeOff, ServerOff, KeyRound, Smartphone, ArrowRight } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 
 export function SectionTrust() {
@@ -128,13 +129,25 @@ export function SectionTrust() {
                 Strict Boundary of Two
               </h3>
               <p className="mt-3 text-xs text-zinc-400 font-sans leading-relaxed">
-                You cannot accidentally add an acquaintance or forward to a group. The room is cryptographically bound to two authenticated partner tokens.
+                You cannot accidentally add an acquaintance or forward to a group. Rooms, games, and private WebSocket channels are locked by PostgreSQL RLS to two authenticated partner tokens.
               </p>
             </div>
             <div className="mt-8 pt-3 border-t border-white/[0.04] text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
               Strict Mathematical Pairwise Lock
             </div>
           </motion.div>
+        </div>
+
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-xs font-mono text-zinc-400">
+          <Link href="/privacy" className="inline-flex items-center gap-1.5 hover:text-[#f7f6f2] transition-colors">
+            <span>Read Privacy Policy</span>
+            <ArrowRight className="w-3 h-3" />
+          </Link>
+          <span className="text-zinc-700" aria-hidden="true">·</span>
+          <Link href="/security" className="inline-flex items-center gap-1.5 hover:text-[#f7f6f2] transition-colors">
+            <span>Inspect Security Architecture</span>
+            <ArrowRight className="w-3 h-3" />
+          </Link>
         </div>
       </div>
     </section>

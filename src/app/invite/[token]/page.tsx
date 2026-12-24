@@ -86,8 +86,8 @@ export default async function InviteTokenPage({
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#07020f] text-slate-100 px-4 py-12 relative overflow-hidden">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full blur-[140px] opacity-15 bg-rose-500 pointer-events-none" />
-        <div className="w-full max-w-md p-8 rounded-3xl border border-white/10 bg-purple-950/40 backdrop-blur-xl text-center space-y-5 shadow-2xl relative z-10">
-          <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-300 mx-auto text-2xl">
+        <div className="w-full max-w-md p-8 rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl text-center space-y-5 shadow-2xl relative z-10">
+          <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-white/[0.1] flex items-center justify-center text-amber-300 mx-auto text-2xl">
             <AlertTriangle className="w-7 h-7" />
           </div>
           <div className="space-y-2">
@@ -97,7 +97,7 @@ export default async function InviteTokenPage({
           <div className="pt-2 flex flex-col gap-3">
             <Link
               href="/dashboard"
-              className="py-3 px-6 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-slate-950 font-bold text-xs uppercase tracking-wider hover:brightness-110 transition-all text-center"
+              className="py-3 px-6 rounded-xl bg-gradient-to-r from-[#f7f6f2] via-[#f2ede2] to-[#e6d7bc] text-slate-950 font-bold text-xs uppercase tracking-wider hover:brightness-110 transition-all text-center"
             >
               Go to Home
             </Link>
@@ -124,10 +124,10 @@ export default async function InviteTokenPage({
 
         <div className="w-full max-w-md text-center space-y-8 relative z-10">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-amber-500/30 bg-purple-950/60 text-[11px] font-bold uppercase tracking-widest text-amber-300 mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/[0.1] bg-[#0e1015] text-[11px] font-bold uppercase tracking-widest text-amber-300 mb-3">
               <span>✨</span> {BRAND.name} Sanctuary
             </div>
-            <h1 className="text-4xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-300 to-amber-500 font-display text-glow-gold">
+            <h1 className="text-4xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-300 to-amber-500 font-display">
               Your Partner Invited You
             </h1>
             <p className="text-sm text-slate-300 mt-2">
@@ -135,8 +135,8 @@ export default async function InviteTokenPage({
             </p>
           </div>
 
-          <div className="p-8 rounded-3xl border border-amber-500/30 bg-gradient-to-b from-purple-950/80 to-[#0a0214]/90 backdrop-blur-2xl shadow-[0_0_35px_rgba(212,175,55,0.2)] space-y-6">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500/20 to-amber-500/20 border border-amber-500/30 flex items-center justify-center text-3xl mx-auto shadow-inner">
+          <div className="p-8 rounded-3xl border border-white/[0.1] bg-gradient-to-b from-purple-950/80 to-[#0a0214]/90 backdrop-blur-2xl shadow-[0_0_35px_rgba(212,175,55,0.2)] space-y-6">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500/20 to-amber-500/20 border border-white/[0.1] flex items-center justify-center text-3xl mx-auto shadow-inner">
               ❤️
             </div>
 
@@ -155,7 +155,7 @@ export default async function InviteTokenPage({
             <div className="space-y-3 pt-2">
               <Link
                 href={`/register?token=${encodeURIComponent(token)}`}
-                className="w-full block py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-slate-950 font-extrabold text-xs uppercase tracking-wider hover:brightness-110 transition-all shadow-[0_0_25px_rgba(212,175,55,0.3)] text-center"
+                className="w-full block py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#f7f6f2] via-[#f2ede2] to-[#e6d7bc] text-slate-950 font-extrabold text-xs uppercase tracking-wider hover:brightness-110 transition-all shadow-[0_0_25px_rgba(212,175,55,0.3)] text-center"
               >
                 Create Account & Join
               </Link>
@@ -180,16 +180,16 @@ export default async function InviteTokenPage({
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#07020f] text-slate-100 px-4 py-12 relative overflow-hidden">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full blur-[140px] opacity-15 bg-amber-500 pointer-events-none" />
 
-        <div className="w-full max-w-md p-8 rounded-3xl border border-amber-500/40 bg-purple-950/80 backdrop-blur-2xl text-center space-y-6 shadow-2xl relative z-10">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-300 mx-auto text-3xl">
+        <div className="w-full max-w-md p-8 rounded-3xl border border-amber-200/25 bg-[#12141c]/95 backdrop-blur-2xl text-center space-y-6 shadow-2xl relative z-10">
+          <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-white/[0.1] flex items-center justify-center text-amber-300 mx-auto text-3xl">
             <ShieldAlert className="w-8 h-8 text-amber-400" />
           </div>
 
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 text-[10px] font-bold uppercase tracking-widest text-amber-300">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/[0.1] bg-amber-500/10 text-[10px] font-bold uppercase tracking-widest text-amber-300">
               Relationship Conflict Protection
             </div>
-            <h1 className="text-2xl font-extrabold text-white font-display text-glow-gold">
+            <h1 className="text-2xl font-extrabold text-white font-display">
               Already Connected
             </h1>
             <p className="text-sm text-slate-300 leading-relaxed">
@@ -203,7 +203,7 @@ export default async function InviteTokenPage({
           <div className="pt-3">
             <Link
               href="/dashboard"
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-slate-950 font-extrabold text-xs uppercase tracking-wider hover:brightness-110 transition-all shadow-[0_0_25px_rgba(212,175,55,0.3)] text-center"
+              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#f7f6f2] via-[#f2ede2] to-[#e6d7bc] text-slate-950 font-extrabold text-xs uppercase tracking-wider hover:brightness-110 transition-all shadow-[0_0_25px_rgba(212,175,55,0.3)] text-center"
             >
               <span>Return to My Sanctuary</span>
             </Link>

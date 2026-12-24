@@ -194,13 +194,13 @@ export function WebRTCDiagnosticInspector({
         };
       case "CASE_C_RENDERING_OR_DRM_BLACK":
         return {
-          bg: "bg-amber-500/15 border-amber-500/40 text-amber-400",
+          bg: "bg-amber-500/15 border-amber-200/25 text-amber-400",
           icon: <AlertTriangle size={15} className="text-amber-400" />,
           label: "CASE C: VIDEO ELEMENT / CSS OVERLAY / DRM ISSUE",
         };
       case "CASE_D_SOURCE_CAPTURE_FAILURE":
         return {
-          bg: "bg-amber-500/15 border-amber-500/40 text-amber-400",
+          bg: "bg-amber-500/15 border-amber-200/25 text-amber-400",
           icon: <AlertTriangle size={15} className="text-amber-400" />,
           label: "CASE D: SCREEN CAPTURE SOURCE STALLED",
         };
@@ -338,7 +338,7 @@ export function WebRTCDiagnosticInspector({
                   WebRTC Media Pipeline Diagnostics
                 </h3>
                 {forceRelay && (
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-white/[0.1]">
                     FORCED RELAY
                   </span>
                 )}

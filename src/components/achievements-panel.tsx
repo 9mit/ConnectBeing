@@ -29,19 +29,19 @@ const TIERS = [
 
 function getTierStyle(tier: string, unlocked: boolean) {
   if (!unlocked) {
-    return "border-purple-900/30 bg-purple-950/20 opacity-50 grayscale";
+    return "border-white/[0.08] bg-white/[0.03] opacity-50 grayscale";
   }
 
   switch (tier) {
     case "celestial":
-      return "border-amber-400 bg-gradient-to-br from-amber-500/30 via-purple-600/30 to-pink-500/30 shadow-[0_0_30px_rgba(212,175,55,0.4)]";
+      return "border-amber-200/40 bg-gradient-to-br from-amber-300/15 via-rose-300/10 to-[#12141c] shadow-[0_8px_30px_rgba(0,0,0,0.45)]";
     case "gold":
-      return "border-amber-500/60 bg-gradient-to-br from-amber-500/20 to-yellow-600/20 shadow-[0_0_20px_rgba(212,175,55,0.25)]";
+      return "border-amber-200/30 bg-gradient-to-br from-amber-300/10 to-[#0e1015] shadow-[0_8px_24px_rgba(0,0,0,0.35)]";
     case "silver":
-      return "border-slate-300/40 bg-gradient-to-br from-slate-400/20 to-purple-800/20 shadow-[0_0_15px_rgba(200,200,220,0.2)]";
+      return "border-zinc-300/25 bg-gradient-to-br from-zinc-300/10 to-[#0e1015] shadow-[0_6px_18px_rgba(0,0,0,0.3)]";
     case "bronze":
     default:
-      return "border-amber-700/40 bg-gradient-to-br from-amber-900/20 to-purple-950/40 shadow-sm";
+      return "border-amber-500/20 bg-gradient-to-br from-amber-700/10 to-[#0e1015] shadow-sm";
   }
 }
 
@@ -80,12 +80,12 @@ export function AchievementsPanel({
   return (
     <div className="space-y-10 max-w-4xl mx-auto">
       {/* Header Banner */}
-      <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-[0_0_35px_rgba(212,175,55,0.12)]">
+      <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-[0_12px_36px_rgba(0,0,0,0.4)]">
         <div className="space-y-1 text-center md:text-left">
           <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400">
             Couple Milestones & Badges
           </span>
-          <h1 className="text-3xl font-extrabold text-white font-display mt-1 text-glow-gold">
+          <h1 className="text-3xl font-extrabold text-white font-display mt-1">
             Trophy Vault
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 font-medium max-w-md">
@@ -94,9 +94,9 @@ export function AchievementsPanel({
         </div>
 
         {/* Progress Display */}
-        <div className="flex items-center gap-4 bg-purple-950/80 border border-amber-500/30 px-6 py-4 rounded-2xl shadow-inner">
+        <div className="flex items-center gap-4 bg-[#12141c]/95 border border-white/[0.1] px-6 py-4 rounded-2xl shadow-inner">
           <div className="text-center">
-            <span className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-amber-400 font-display text-glow-gold">
+            <span className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-amber-400 font-display">
               {progressPercent}%
             </span>
             <span className="block text-[9px] font-bold tracking-widest uppercase text-slate-400 mt-0.5">
@@ -124,8 +124,8 @@ export function AchievementsPanel({
             onClick={() => setFilter(t.value)}
             className={`px-4 py-2 rounded-full text-xs font-bold tracking-wider uppercase transition-all whitespace-nowrap ${
               filter === t.value
-                ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-[0_0_12px_rgba(212,175,55,0.2)]"
-                : "bg-purple-950/40 text-slate-400 border border-purple-900/30 hover:text-white"
+                ? "bg-amber-500/20 text-amber-300 border border-amber-200/25 shadow-[0_0_12px_rgba(212,175,55,0.2)]"
+                : "bg-white/[0.03] text-slate-400 border border-white/[0.08] hover:text-white"
             }`}
           >
             {t.label}
@@ -154,8 +154,8 @@ export function AchievementsPanel({
                 <div
                   className={`w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shrink-0 border ${
                     isUnlocked
-                      ? "bg-amber-500/20 border-amber-400/60 shadow-[0_0_15px_rgba(212,175,55,0.3)]"
-                      : "bg-purple-950/60 border-purple-800/40 text-slate-600"
+                      ? "bg-amber-500/20 border-amber-400/60 shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
+                      : "bg-[#0e1015] border-white/[0.08] text-slate-600"
                   }`}
                 >
                   {isUnlocked ? item.icon : <Lock className="w-5 h-5 text-slate-500" />}
@@ -166,7 +166,7 @@ export function AchievementsPanel({
                     <h3 className="font-bold text-white text-base font-display truncate">
                       {item.title}
                     </h3>
-                    <span className="text-[9px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full bg-purple-900/40 text-amber-300 border border-amber-500/20 shrink-0">
+                    <span className="text-[9px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full bg-white/[0.04] text-amber-300 border border-white/[0.07] shrink-0">
                       {item.tier}
                     </span>
                   </div>

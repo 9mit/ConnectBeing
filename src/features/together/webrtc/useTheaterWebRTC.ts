@@ -319,6 +319,10 @@ function emitDiagnosticLog(params: {
   candidateType?: string;
   details?: Record<string, unknown>;
 }) {
+  if (process.env.NODE_ENV === "production") {
+    return;
+  }
+
   const safeDetails: Record<string, unknown> = {};
   if (params.details) {
     for (const [k, v] of Object.entries(params.details)) {
@@ -1428,7 +1432,9 @@ export function useTheaterWebRTC({
     setForceRelay((prev) => {
       const next = !prev;
       forceRelayRef.current = next;
-      console.log(`[WebRTC] Forced Relay Diagnostic mode changed to: ${next ? "RELAY ONLY" : "ALL"}`);
+      if (process.env.NODE_ENV !== "production") {
+        console.log(`[WebRTC] Forced Relay Diagnostic mode changed to: ${next ? "RELAY ONLY" : "ALL"}`);
+      }
 
       // Recreate PC fresh with new iceTransportPolicy because W3C spec prohibits changing it on existing PC
       if (isHost) {
@@ -1986,7 +1992,9 @@ export function useTheaterWebRTC({
           // W3C Perfect Negotiation: Polite peer (Viewer) rolls back local offer if glare occurs
           if (!isHost && pc.signalingState === "have-local-offer") {
             try {
-              console.log("[WebRTC Viewer] Signaling glare detected; rolling back local offer as polite peer");
+              if (process.env.NODE_ENV !== "production") {
+                console.log("[WebRTC Viewer] Signaling glare detected; rolling back local offer as polite peer");
+              }
               await pc.setLocalDescription({ type: "rollback" });
             } catch (rbErr) {
               console.warn("[WebRTC Viewer] Rollback error (proceeding):", rbErr);
@@ -2464,17 +2472,19 @@ export function useTheaterWebRTC({
       turnDiagRef.current.turnTransports = inspected.turnTransports;
 
       // Safe diagnostic log: NEVER prints credentials/passwords
-      console.log("[WebRTC-DIAG] [TURN-CONFIG]", {
-        sessionId,
-        role: isHost ? "host" : "viewer",
-        TURN_USERNAME_present: res.ok && serverIceServers.some((s: any) => Boolean(s.username)) ? "YES" : "NO",
-        TURN_CREDENTIAL_present: res.ok && serverIceServers.some((s: any) => Boolean(s.credential)) ? "YES" : "NO",
-        ICE_config_returned: hasReturnedConfig ? "YES" : "NO",
-        TURN_URL_count: inspected.turnServerCount,
-        iceServerCount: inspected.iceServerCount,
-        stunServerCount: inspected.stunServerCount,
-        turnTransports: inspected.turnTransports,
-      });
+      if (process.env.NODE_ENV !== "production") {
+        console.log("[WebRTC-DIAG] [TURN-CONFIG]", {
+          sessionId,
+          role: isHost ? "host" : "viewer",
+          TURN_USERNAME_present: res.ok && serverIceServers.some((s: any) => Boolean(s.username)) ? "YES" : "NO",
+          TURN_CREDENTIAL_present: res.ok && serverIceServers.some((s: any) => Boolean(s.credential)) ? "YES" : "NO",
+          ICE_config_returned: hasReturnedConfig ? "YES" : "NO",
+          TURN_URL_count: inspected.turnServerCount,
+          iceServerCount: inspected.iceServerCount,
+          stunServerCount: inspected.stunServerCount,
+          turnTransports: inspected.turnTransports,
+        });
+      }
 
       if (pcRef.current && pcRef.current.signalingState !== "closed") {
         try {

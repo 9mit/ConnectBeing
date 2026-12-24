@@ -54,7 +54,7 @@ function kindIcon(kind: string) {
     case "challenge":
       return <Target className="w-3.5 h-3.5 text-emerald-300" />;
     case "capsule":
-      return <Lock className="w-3.5 h-3.5 text-purple-300" />;
+      return <Lock className="w-3.5 h-3.5 text-zinc-300" />;
     default:
       return <Sparkles className="w-3.5 h-3.5 text-amber-200" />;
   }

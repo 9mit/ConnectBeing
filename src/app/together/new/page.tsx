@@ -206,11 +206,11 @@ export default function NewWatchSessionPage() {
         </div>
 
         {/* Main Session Configuration Form */}
-        <div className="relative rounded-3xl glass-panel p-5 sm:p-8 border border-amber-500/30 bg-purple-950/50 shadow-2xl overflow-hidden backdrop-blur-2xl">
+        <div className="relative rounded-3xl glass-panel p-5 sm:p-8 border border-white/[0.1] bg-[#0e1015] shadow-2xl overflow-hidden backdrop-blur-2xl">
           <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400">
             {BRAND.name} Theater
           </span>
-          <h1 className="text-3xl font-extrabold text-white font-display tracking-tight mt-1 text-glow-gold">
+          <h1 className="text-3xl font-extrabold text-white font-display tracking-tight mt-1">
             Plan Movie Night
           </h1>
           <p className="mt-1 text-xs text-slate-300 font-medium">
@@ -227,7 +227,7 @@ export default function NewWatchSessionPage() {
                 value={selectedProvider}
                 onChange={(e) => setSelectedProvider(e.target.value)}
                 required
-                className="w-full rounded-2xl border border-amber-500/30 bg-purple-950/60 px-4 py-3 text-sm text-white outline-none focus:border-amber-400 transition-all"
+                className="w-full rounded-2xl border border-white/[0.1] bg-[#0e1015] px-4 py-3 text-sm text-white outline-none focus:border-amber-400 transition-all"
               >
                 {allProviders.map((p) => (
                   <option key={p.id} value={p.id} className="bg-[#18092c] text-white">
@@ -243,7 +243,7 @@ export default function NewWatchSessionPage() {
               </label>
               <div className="flex items-center gap-3">
                 {selectedPoster ? (
-                  <div className="w-12 h-14 rounded-xl overflow-hidden shrink-0 border border-amber-500/40 shadow-md">
+                  <div className="w-12 h-14 rounded-xl overflow-hidden shrink-0 border border-amber-200/25 shadow-md">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={selectedPoster} alt="Poster" className="w-full h-full object-cover" />
                   </div>
@@ -255,7 +255,7 @@ export default function NewWatchSessionPage() {
                   onChange={(e) => setSelectedTitle(e.target.value)}
                   required
                   placeholder="e.g. Interstellar, Brahmāstra, or custom title"
-                  className="w-full rounded-2xl border border-amber-500/30 bg-purple-950/60 px-4 py-3 text-sm text-white placeholder-slate-400 outline-none focus:border-amber-400 transition-all"
+                  className="w-full rounded-2xl border border-white/[0.1] bg-[#0e1015] px-4 py-3 text-sm text-white placeholder-slate-400 outline-none focus:border-amber-400 transition-all"
                 />
               </div>
             </div>
@@ -269,7 +269,7 @@ export default function NewWatchSessionPage() {
                 type="datetime-local"
                 defaultValue={defaultDateTime}
                 required
-                className="w-full rounded-2xl border border-amber-500/30 bg-purple-950/60 px-4 py-3 text-sm text-white outline-none focus:border-amber-400 transition-all [color-scheme:dark]"
+                className="w-full rounded-2xl border border-white/[0.1] bg-[#0e1015] px-4 py-3 text-sm text-white outline-none focus:border-amber-400 transition-all [color-scheme:dark]"
               />
             </div>
 
@@ -281,7 +281,7 @@ export default function NewWatchSessionPage() {
                 name="invitationMessage"
                 rows={3}
                 placeholder="Bring warm blankets and popcorn ❤️"
-                className="w-full resize-none rounded-2xl border border-amber-500/30 bg-purple-950/60 px-4 py-3 text-sm text-white placeholder-slate-400 outline-none focus:border-amber-400 transition-all"
+                className="w-full resize-none rounded-2xl border border-white/[0.1] bg-[#0e1015] px-4 py-3 text-sm text-white placeholder-slate-400 outline-none focus:border-amber-400 transition-all"
               />
             </div>
 

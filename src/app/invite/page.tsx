@@ -30,8 +30,8 @@ export default async function InvitePage() {
         </div>
         <InviteGenerator />
 
-        <div className="pt-6 border-t border-amber-500/20">
-          <div className="p-6 rounded-3xl border border-purple-800/40 bg-gradient-to-r from-purple-950/40 to-[#0d0218]/60 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="pt-6 border-t border-white/[0.07]">
+          <div className="p-6 rounded-3xl border border-white/[0.08] bg-gradient-to-r from-purple-950/40 to-[#0d0218]/60 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="space-y-1 text-center sm:text-left">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300">
                 <span>✨</span>
@@ -43,7 +43,7 @@ export default async function InvitePage() {
             </div>
             <Link
               href="/matchmaking"
-              className="py-2.5 px-5 rounded-xl border border-amber-500/40 bg-amber-500/15 text-xs font-bold uppercase tracking-wider text-amber-200 hover:bg-amber-500 hover:text-slate-950 transition-all text-center flex-shrink-0"
+              className="py-2.5 px-5 rounded-xl border border-amber-200/25 bg-amber-500/15 text-xs font-bold uppercase tracking-wider text-amber-200 hover:bg-amber-500 hover:text-slate-950 transition-all text-center flex-shrink-0"
             >
               I Wanna Try My Luck ✨
             </Link>

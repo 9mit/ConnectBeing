@@ -60,7 +60,7 @@ export function PlayPanel({
 
       {/* Challenges Section */}
       <section className="space-y-4">
-        <h2 className="text-2xl font-bold tracking-tight text-white font-display border-b border-amber-500/20 pb-3 flex items-center gap-2 text-glow-gold">
+        <h2 className="text-2xl font-bold tracking-tight text-white font-display border-b border-white/[0.07] pb-3 flex items-center gap-2">
           <span>🏆</span> Active Quests
         </h2>
         {!challenges ? (
@@ -74,15 +74,15 @@ export function PlayPanel({
               return (
                 <li
                   key={c.id}
-                  className="rounded-2xl glass-panel border border-amber-500/20 bg-purple-950/40 p-5 flex flex-col justify-between hover:border-amber-500/40 hover:-translate-y-0.5 transition-all duration-300 shadow-md"
+                  className="rounded-2xl glass-panel border border-white/[0.07] bg-white/[0.03] p-5 flex flex-col justify-between hover:border-amber-200/25 hover:-translate-y-0.5 transition-all duration-300 shadow-md"
                 >
                   <div className="space-y-2">
                     <div className="flex justify-between items-start gap-4">
                       <p className="font-bold text-white text-base font-display">{c.title}</p>
                       <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                         c.status === "completed" 
-                          ? "bg-amber-500/20 text-amber-200 border border-amber-500/40 shadow-[0_0_10px_rgba(212,175,55,0.2)]"
-                          : "bg-purple-900/40 text-amber-300 border border-amber-500/20"
+                          ? "bg-amber-500/20 text-amber-200 border border-amber-200/25 shadow-sm"
+                          : "bg-white/[0.04] text-amber-300 border border-white/[0.07]"
                       }`}>
                         {c.status}
                       </span>
@@ -95,9 +95,9 @@ export function PlayPanel({
                       <span>Progress</span>
                       <span className="text-amber-200">{c.progress} / {c.goal}</span>
                     </div>
-                    <div className="h-2 w-full bg-purple-950/60 rounded-full overflow-hidden border border-amber-500/20">
+                    <div className="h-2 w-full bg-[#0e1015] rounded-full overflow-hidden border border-white/[0.07]">
                       <div 
-                        className="h-full rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 shadow-[0_0_8px_#fbbf24]" 
+                        className="h-full rounded-full bg-gradient-to-r from-[#f7f6f2] via-[#f2ede2] to-[#e6d7bc] shadow-[0_0_8px_#fbbf24]" 
                         style={{ width: `${progressPct}%` }}
                       />
                     </div>
@@ -116,7 +116,7 @@ export function PlayPanel({
 
       {/* Achievements Section */}
       <section className="space-y-4">
-        <h2 className="text-2xl font-bold tracking-tight text-white font-display border-b border-amber-500/20 pb-3 flex items-center gap-2 text-glow-gold">
+        <h2 className="text-2xl font-bold tracking-tight text-white font-display border-b border-white/[0.07] pb-3 flex items-center gap-2">
           <span>✨</span> Couple Trophies
         </h2>
         {!achievements ? (
@@ -130,8 +130,8 @@ export function PlayPanel({
                 key={a.code}
                 className={`rounded-2xl glass-panel p-5 border transition-all duration-300 flex flex-col justify-between min-h-[120px] ${
                   a.unlocked
-                    ? "border-amber-500/40 bg-purple-950/60 text-white shadow-[0_0_20px_rgba(212,175,55,0.2)]"
-                    : "border-purple-900/30 bg-purple-950/20 opacity-50"
+                    ? "border-amber-200/25 bg-[#0e1015] text-white shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
+                    : "border-white/[0.08] bg-white/[0.03] opacity-50"
                 }`}
               >
                 <div>
@@ -142,7 +142,7 @@ export function PlayPanel({
                   <p className="text-xs text-slate-300 mt-1 font-medium leading-relaxed">{a.description}</p>
                 </div>
                 {a.unlocked && (
-                  <span className="text-[9px] font-extrabold uppercase tracking-widest text-amber-300 mt-3 text-glow-gold">UNLOCKED</span>
+                  <span className="text-[9px] font-extrabold uppercase tracking-widest text-amber-300 mt-3">UNLOCKED</span>
                 )}
               </div>
             ))}
@@ -152,12 +152,12 @@ export function PlayPanel({
 
       {/* Reminders Section */}
       <section className="space-y-4">
-        <h2 className="text-2xl font-bold tracking-tight text-white font-display border-b border-amber-500/20 pb-3 flex items-center gap-2 text-glow-gold">
+        <h2 className="text-2xl font-bold tracking-tight text-white font-display border-b border-white/[0.07] pb-3 flex items-center gap-2">
           <span>📅</span> Shared Reminders
         </h2>
         
         <form
-          className="flex flex-col sm:flex-row gap-3 rounded-2xl glass-panel border border-amber-500/30 bg-purple-950/50 p-5 shadow-md"
+          className="flex flex-col sm:flex-row gap-3 rounded-2xl glass-panel border border-white/[0.1] bg-[#0e1015] p-5 shadow-md"
           onSubmit={(e) => {
             e.preventDefault();
             if (!title.trim() || !dueAt) return;
@@ -184,20 +184,20 @@ export function PlayPanel({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="New reminder (e.g. Anniversary dinner)"
-            className="flex-1 rounded-xl border border-amber-500/30 bg-purple-950/40 px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-purple-900/60 transition-all"
+            className="flex-1 rounded-xl border border-white/[0.1] bg-white/[0.03] px-4 py-3 text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-white/[0.06] transition-all"
             required
           />
           <input
             type="datetime-local"
             value={dueAt}
             onChange={(e) => setDueAt(e.target.value)}
-            className="rounded-xl border border-amber-500/30 bg-purple-950/40 px-4 py-3 text-base text-slate-200 focus:outline-none focus:border-amber-400 focus:bg-purple-900/60 transition-all font-semibold"
+            className="rounded-xl border border-white/[0.1] bg-white/[0.03] px-4 py-3 text-base text-slate-200 focus:outline-none focus:border-amber-400 focus:bg-white/[0.06] transition-all font-semibold"
             required
           />
           <button
             type="submit"
             disabled={pending}
-            className="rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-3 text-sm font-extrabold text-purple-950 hover:from-amber-300 hover:to-amber-500 disabled:opacity-60 transition-all shadow-[0_0_15px_rgba(212,175,55,0.3)]"
+            className="rounded-xl bg-gradient-to-r from-[#f7f6f2] via-[#f2ede2] to-[#e6d7bc] px-6 py-3 text-sm font-extrabold text-[#07080b] hover:from-white hover:to-[#f5e9d3] disabled:opacity-60 transition-all shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
           >
             {pending ? "Adding…" : "Add Task"}
           </button>
@@ -210,7 +210,7 @@ export function PlayPanel({
             {reminders.data.reminders.map((r) => (
               <li
                 key={r.id}
-                className="flex items-center justify-between rounded-xl glass-panel border border-amber-500/20 bg-purple-950/40 px-5 py-4 text-sm"
+                className="flex items-center justify-between rounded-xl glass-panel border border-white/[0.07] bg-white/[0.03] px-5 py-4 text-sm"
               >
                 <div className="flex items-center gap-3">
                   <span className={`h-2.5 w-2.5 rounded-full ${r.completed ? "bg-slate-600" : "bg-amber-400 animate-pulse shadow-[0_0_8px_#fbbf24]"}`} />

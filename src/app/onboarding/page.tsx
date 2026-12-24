@@ -12,11 +12,11 @@ export default async function OnboardingPage() {
   if (!user) {
     redirect(redirectPathForAuthError(new AppError("UNAUTHORIZED", "Sign in required.", 401)));
   }
-  if (user.isOnboarded && user.coupleId) {
+  if (user.isOnboarded && user.couple && user.couple.status === "active") {
     redirect("/dashboard");
   }
-  if (user.isOnboarded && !user.coupleId) {
-    redirect("/invite");
+  if (user.isOnboarded) {
+    redirect("/onboarding/decision");
   }
 
   return (

@@ -34,9 +34,13 @@ export function generateCandidateToken(targetUserId: string, viewerUserId: strin
 
 /**
  * Validates and resolves candidate token to the underlying user ID.
- * Throws 403 if forged, expired, or used by a different user.
+ * Throws 403 if forged, expired, malformed, or used by a different user.
  */
 export function resolveCandidateId(tokenOrId: string, viewerUserId: string): string {
+  if (!tokenOrId || typeof tokenOrId !== "string") {
+    throw new AppError("VALIDATION_ERROR", "Invalid candidate token format.", 400);
+  }
+
   if (!tokenOrId.includes(".")) {
     if (isProductionRuntime() || process.env.NODE_ENV === "production" || process.env.VERCEL) {
       throw new AppError("FORBIDDEN", "Direct candidate IDs are not accepted in production.", 403);
@@ -46,7 +50,7 @@ export function resolveCandidateId(tokenOrId: string, viewerUserId: string): str
   }
 
   const parts = tokenOrId.split(".");
-  if (parts.length !== 2) {
+  if (parts.length !== 2 || !parts[0] || !parts[1]) {
     throw new AppError("VALIDATION_ERROR", "Invalid candidate token format.", 400);
   }
 
@@ -62,14 +66,24 @@ export function resolveCandidateId(tokenOrId: string, viewerUserId: string): str
   }
 
   try {
-    const parsed = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
+    const parsed = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8")) as {
+      u?: unknown;
+      v?: unknown;
+      exp?: unknown;
+    };
+    if (typeof parsed.u !== "string" || !parsed.u.trim()) {
+      throw new AppError("VALIDATION_ERROR", "Malformed candidate token.", 400);
+    }
     if (parsed.v !== viewerUserId) {
       throw new AppError("FORBIDDEN", "Candidate token was not issued for this user.", 403);
+    }
+    if (typeof parsed.exp !== "number" || !Number.isFinite(parsed.exp)) {
+      throw new AppError("VALIDATION_ERROR", "Malformed candidate token.", 400);
     }
     if (Date.now() > parsed.exp) {
       throw new AppError("FORBIDDEN", "Candidate profile has expired. Please refresh.", 403);
     }
-    return parsed.u as string;
+    return parsed.u;
   } catch (err) {
     if (err instanceof AppError) throw err;
     throw new AppError("VALIDATION_ERROR", "Malformed candidate token.", 400);

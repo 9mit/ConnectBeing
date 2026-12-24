@@ -116,12 +116,12 @@ export function SettingsPanel({
   return (
     <div className="space-y-8 max-w-4xl mx-auto">
       {/* Header */}
-      <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-[0_0_35px_rgba(212,175,55,0.12)]">
+      <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-[0_12px_36px_rgba(0,0,0,0.4)]">
         <div>
           <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400">
             Personalize Your Space
           </span>
-          <h1 className="text-3xl font-extrabold text-white font-display mt-1 text-glow-gold">
+          <h1 className="text-3xl font-extrabold text-white font-display mt-1">
             Couple Settings
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 font-medium mt-1">
@@ -144,8 +144,8 @@ export function SettingsPanel({
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* Theme Customizer Card */}
-        <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 space-y-5 shadow-lg">
-          <div className="flex items-center gap-3 border-b border-amber-500/20 pb-4">
+        <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 space-y-5 shadow-lg">
+          <div className="flex items-center gap-3 border-b border-white/[0.07] pb-4">
             <Palette className="w-5 h-5 text-amber-400" />
             <div>
               <h2 className="text-lg font-bold text-white font-display">Aesthetic & Theme Palette</h2>
@@ -164,7 +164,7 @@ export function SettingsPanel({
                   className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition-all ${
                     isSelected
                       ? "border-amber-400 bg-amber-500/15 shadow-[0_0_20px_rgba(212,175,55,0.25)]"
-                      : "border-purple-900/40 bg-purple-950/40 hover:border-amber-500/30 hover:bg-purple-900/40"
+                      : "border-white/[0.08] bg-white/[0.03] hover:border-white/[0.1] hover:bg-white/[0.08]"
                   }`}
                 >
                   <div className={`w-8 h-8 rounded-xl bg-gradient-to-br ${t.accent} shrink-0 shadow-inner flex items-center justify-center`}>
@@ -181,8 +181,8 @@ export function SettingsPanel({
         </div>
 
         {/* Digital Pet Settings */}
-        <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 space-y-5 shadow-lg">
-          <div className="flex items-center justify-between gap-3 border-b border-amber-500/20 pb-4">
+        <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 space-y-5 shadow-lg">
+          <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-4">
             <div className="flex items-center gap-3">
               <Heart className="w-5 h-5 text-amber-400" />
               <div>
@@ -208,12 +208,12 @@ export function SettingsPanel({
                 required
                 value={petName}
                 onChange={(e) => setPetName(e.target.value)}
-                className="w-full rounded-xl border border-amber-500/30 bg-purple-950/60 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
+                className="w-full rounded-xl border border-white/[0.1] bg-[#0e1015] px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
               />
             </div>
 
             {pet && (
-              <label className="flex items-center justify-between p-3 rounded-xl border border-purple-900/40 bg-purple-950/40 cursor-pointer">
+              <label className="flex items-center justify-between p-3 rounded-xl border border-white/[0.08] bg-white/[0.03] cursor-pointer">
                 <div>
                   <span className="text-xs font-bold text-white block">Walk Across All Screens</span>
                   <span className="text-[11px] text-slate-400">Let your 3D pet roam across pages.</span>
@@ -249,7 +249,7 @@ export function SettingsPanel({
                       className={`px-3 py-2 rounded-xl border text-left transition-all text-xs ${
                         active
                           ? "border-amber-400 bg-amber-500/15 text-white font-semibold"
-                          : "border-purple-900/40 bg-purple-950/40 text-slate-300 hover:border-amber-500/30"
+                          : "border-white/[0.08] bg-white/[0.03] text-slate-300 hover:border-white/[0.1]"
                       }`}
                     >
                       <span className="block">{meta.shortName}</span>
@@ -263,8 +263,8 @@ export function SettingsPanel({
         </div>
 
         {/* Ambiance & Sound Toggles */}
-        <div className="rounded-3xl glass-panel border border-amber-500/30 bg-purple-950/50 p-6 md:p-8 space-y-4 shadow-lg">
-          <div className="flex items-center gap-3 border-b border-amber-500/20 pb-4">
+        <div className="rounded-3xl glass-panel border border-white/[0.1] bg-[#0e1015] p-6 md:p-8 space-y-4 shadow-lg">
+          <div className="flex items-center gap-3 border-b border-white/[0.07] pb-4">
             <Volume2 className="w-5 h-5 text-amber-400" />
             <div>
               <h2 className="text-lg font-bold text-white font-display">Experience & Ambiance</h2>
@@ -273,7 +273,7 @@ export function SettingsPanel({
           </div>
 
           <div className="space-y-3">
-            <label className="flex items-center justify-between p-3.5 rounded-xl border border-purple-900/40 bg-purple-950/40 cursor-pointer">
+            <label className="flex items-center justify-between p-3.5 rounded-xl border border-white/[0.08] bg-white/[0.03] cursor-pointer">
               <div>
                 <span className="text-xs font-bold text-white block">In-App Audio & Nudge Chimes</span>
                 <span className="text-[11px] text-slate-400">Play subtle chimes on nudges and call invites.</span>
@@ -286,7 +286,7 @@ export function SettingsPanel({
               />
             </label>
 
-            <label className="flex items-center justify-between p-3.5 rounded-xl border border-purple-900/40 bg-purple-950/40 cursor-pointer">
+            <label className="flex items-center justify-between p-3.5 rounded-xl border border-white/[0.08] bg-white/[0.03] cursor-pointer">
               <div>
                 <span className="text-xs font-bold text-white block">Celestial Background Glows</span>
                 <span className="text-[11px] text-slate-400">Ambient radial lighting and smooth glow effects.</span>
@@ -318,7 +318,7 @@ export function SettingsPanel({
       <div className="grid gap-3 sm:grid-cols-3 pt-4">
         <Link
           href="/privacy"
-          className="rounded-2xl glass-panel p-4 border border-purple-900/40 hover:border-amber-500/30 text-center space-y-1 group"
+          className="rounded-2xl glass-panel p-4 border border-white/[0.08] hover:border-white/[0.1] text-center space-y-1 group"
         >
           <span className="text-xl">🔒</span>
           <h3 className="text-xs font-bold text-white group-hover:text-amber-200">Privacy Center</h3>
@@ -327,7 +327,7 @@ export function SettingsPanel({
 
         <Link
           href="/security"
-          className="rounded-2xl glass-panel p-4 border border-purple-900/40 hover:border-amber-500/30 text-center space-y-1 group"
+          className="rounded-2xl glass-panel p-4 border border-white/[0.08] hover:border-white/[0.1] text-center space-y-1 group"
         >
           <span className="text-xl">🛡️</span>
           <h3 className="text-xs font-bold text-white group-hover:text-amber-200">Security Center</h3>
@@ -336,7 +336,7 @@ export function SettingsPanel({
 
         <Link
           href="/verify"
-          className="rounded-2xl glass-panel p-4 border border-purple-900/40 hover:border-amber-500/30 text-center space-y-1 group"
+          className="rounded-2xl glass-panel p-4 border border-white/[0.08] hover:border-white/[0.1] text-center space-y-1 group"
         >
           <span className="text-xl">✓</span>
           <h3 className="text-xs font-bold text-white group-hover:text-amber-200">Verification Gate</h3>

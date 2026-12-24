@@ -12,9 +12,11 @@ import {
   Send,
   Radio,
   ShieldCheck,
+  Gamepad2,
+  Dices,
 } from "lucide-react";
 
-type TabId = "chat" | "theater" | "capsule" | "presence";
+type TabId = "chat" | "games" | "theater" | "capsule" | "presence";
 
 export function InteractivePreview() {
   const [activeTab, setActiveTab] = useState<TabId>("chat");
@@ -36,6 +38,17 @@ export function InteractivePreview() {
   const [isPlaying, setIsPlaying] = useState(true);
   const [playbackTime, setPlaybackTime] = useState(5058); // 01:24:18
   const [selectedVibe, setSelectedVibe] = useState("calm");
+  const [previewDice, setPreviewDice] = useState(6);
+  const [diceRolling, setDiceRolling] = useState(false);
+
+  const handleRollPreview = () => {
+    if (diceRolling) return;
+    setDiceRolling(true);
+    setTimeout(() => {
+      setPreviewDice(Math.floor(Math.random() * 6) + 1);
+      setDiceRolling(false);
+    }, 320);
+  };
 
   // Playback timer
   useEffect(() => {
@@ -110,6 +123,16 @@ export function InteractivePreview() {
               >
                 <MessageSquare className="w-3.5 h-3.5" />
                 <span>Whisper Chat</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("games")}
+                className={`console-tab flex items-center gap-1.5 ${
+                  activeTab === "games" ? "active" : ""
+                }`}
+              >
+                <Gamepad2 className="w-3.5 h-3.5" />
+                <span>Play Lounge</span>
               </button>
               <button
                 type="button"
@@ -208,6 +231,75 @@ export function InteractivePreview() {
                 </motion.div>
               )}
 
+              {/* TAB: GAMES */}
+              {activeTab === "games" && (
+                <motion.div
+                  key="games"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2 }}
+                  className="max-w-2xl mx-auto grid sm:grid-cols-2 gap-4 items-stretch"
+                >
+                  {/* Mini Dice Preview */}
+                  <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-5 flex flex-col items-center justify-between gap-4 text-center">
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#f4aab9]">
+                        Ludo · Snakes &amp; Ladders
+                      </span>
+                      <h4 className="font-serif text-xl font-light text-[#f7f6f2]">
+                        Server-Verified Dice
+                      </h4>
+                    </div>
+                    <motion.button
+                      type="button"
+                      onClick={handleRollPreview}
+                      animate={diceRolling ? { rotate: [0, 22, -20, 12, 0], scale: [1, 1.08, 1] } : { rotate: 0, scale: 1 }}
+                      transition={{ duration: 0.32 }}
+                      className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#faf8f2] to-[#e4decb] text-[#07080b] font-serif text-3xl font-semibold shadow-xl hover:-translate-y-0.5 transition-transform flex items-center justify-center"
+                      aria-label="Roll preview die"
+                    >
+                      {previewDice}
+                    </motion.button>
+                    <button
+                      type="button"
+                      onClick={handleRollPreview}
+                      className="inline-flex items-center gap-1.5 text-xs text-zinc-300 hover:text-white transition-colors"
+                    >
+                      <Dices className="w-3.5 h-3.5 text-[#e6c594]" />
+                      <span>Tap to test roll</span>
+                    </button>
+                  </div>
+
+                  {/* Mini Uno + Chess Card Preview */}
+                  <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-5 flex flex-col justify-between gap-4">
+                    <div className="space-y-1 text-center">
+                      <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#7dd3fc]">
+                        Uno · Chess
+                      </span>
+                      <h4 className="font-serif text-xl font-light text-[#f7f6f2]">
+                        Zero-Peek Private Hands
+                      </h4>
+                    </div>
+                    <div className="flex items-center justify-center -space-x-3 py-1">
+                      <div className="w-12 h-18 py-4 rounded-xl bg-gradient-to-br from-rose-500 to-rose-700 border border-white/50 -rotate-12 shadow-lg flex items-center justify-center font-black text-white text-sm">
+                        +2
+                      </div>
+                      <div className="w-12 h-18 py-4 rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 border border-white/60 z-10 shadow-xl flex items-center justify-center font-black text-zinc-900 text-sm">
+                        7
+                      </div>
+                      <div className="w-12 h-18 py-4 rounded-xl bg-gradient-to-br from-sky-400 to-sky-700 border border-white/50 rotate-12 shadow-lg flex items-center justify-center font-black text-white text-sm">
+                        ⊘
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-zinc-400 text-center flex items-center justify-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400/80" />
+                      <span>Partner&apos;s cards never leave the server</span>
+                    </p>
+                  </div>
+                </motion.div>
+              )}
+
               {/* TAB 2: THEATER */}
               {activeTab === "theater" && (
                 <motion.div
@@ -284,7 +376,7 @@ export function InteractivePreview() {
                           First Anniversary Letter
                         </h4>
                         <span className="text-[11px] text-zinc-400 font-mono">
-                          Date-locked until October 14, 2026
+                          Date-locked until October 14, 2027
                         </span>
                       </div>
                     </div>

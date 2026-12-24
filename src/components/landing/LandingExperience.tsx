@@ -9,6 +9,7 @@ import { LandingHeader } from "./ui/LandingHeader";
 import { HeroCopy } from "./narrative/HeroCopy";
 import { SectionDifferentiation } from "./narrative/SectionDifferentiation";
 import { InteractivePreview } from "./narrative/InteractivePreview";
+import { SectionGames } from "./narrative/SectionGames";
 import { SectionArchive } from "./narrative/SectionArchive";
 import { SectionTrust } from "./narrative/SectionTrust";
 import { SectionSunriseCta } from "./narrative/SectionSunriseCta";
@@ -45,9 +46,10 @@ export function LandingExperience() {
           <SectionDifferentiation />
 
           {/* Chapter II: The Sanctuary Slate */}
-          <div id="experience">
-            <InteractivePreview />
-          </div>
+          <InteractivePreview />
+
+          {/* Play Lounge Showcase: Chess, Ludo, Snakes & Ladders, Uno & Doodle */}
+          <SectionGames />
 
           {/* Chapter III: Why Couples Return (Memory Vaults & Timeline) */}
           <SectionArchive />
@@ -58,7 +60,7 @@ export function LandingExperience() {
           {/* Chapter V: Your Sanctuary Awaits */}
           <SectionSunriseCta />
 
-          {/* Landing Page Footer · Ninegalaxies & CodeSamjho Ecosystem */}
+          {/* Landing Page Footer · Ninegalaxies */}
           <LandingFooter />
         </main>
       </LandingScrollProvider>
