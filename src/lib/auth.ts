@@ -148,110 +148,118 @@ export interface AuthenticatedUserContext {
  * AUTH USER ID -> COUPLE MEMBERSHIP -> COUPLE -> PARTNER
  * Optimized for request-scoped single-pass resolution.
  */
-export const getAuthenticatedUserContext = safeCache(
-  async function getAuthenticatedUserContext(): Promise<AuthenticatedUserContext> {
-    const authUser = await getAuthUser();
-    if (!authUser) {
-      return {
-        user: null,
-        profile: null,
-        activeCouple: null,
-        membership: null,
-        partner: null,
-        onboardingStatus: "unauthenticated",
-      };
-    }
-
-    const appUser = await getAppUser();
-    if (!appUser) {
-      return {
-        user: null,
-        profile: null,
-        activeCouple: null,
-        membership: null,
-        partner: null,
-        onboardingStatus: "unauthenticated",
-      };
-    }
-
-    const profile = appUser.onboardingProfile ?? null;
-    const isProfileComplete = Boolean(appUser.isOnboarded && profile);
-
-    if (!isProfileComplete) {
-      return {
-        user: appUser,
-        profile,
-        activeCouple: null,
-        membership: null,
-        partner: null,
-        onboardingStatus: "needs_profile",
-      };
-    }
-
-    // Fast-path: Check membership already populated from single-pass relational user query
-    let membership: (CoupleMember & { couple?: Couple | null }) | null =
-      appUser.coupleMemberships?.[0] ?? null;
-
-    if (!membership) {
-      // Query active couple membership if not already loaded
-      membership = await db.query.coupleMembers.findFirst({
-        where: and(
-          eq(coupleMembers.userId, appUser.id),
-          eq(coupleMembers.status, "active"),
-        ),
-        with: { couple: true },
-      }) ?? null;
-    }
-
-    const coupleRow = membership?.couple ?? appUser.couple ?? null;
-
-    if (coupleRow && coupleRow.status === "active" && coupleRow.userBId && isCoupleMember(coupleRow, appUser.id)) {
-      const activeCouple = coupleRow as ActiveCouple;
-      const partnerId =
-        coupleRow.userAId === appUser.id
-          ? coupleRow.userBId
-          : coupleRow.userAId;
-
-      const partnerProfile = await db.query.onboardingProfiles.findFirst({
-        where: eq(onboardingProfiles.userId, partnerId),
-      });
-
-      // Keep appUser.coupleId synchronized if mismatched
-      if (appUser.coupleId !== coupleRow.id) {
-        await db
-          .update(users)
-          .set({ coupleId: coupleRow.id, updatedAt: new Date() })
-          .where(eq(users.id, appUser.id))
-          .catch((e) => console.warn("[getAuthenticatedUserContext] Sync coupleId warning:", e));
-        appUser.coupleId = coupleRow.id;
-      }
-
-      return {
-        user: { ...appUser, couple: activeCouple },
-        profile,
-        activeCouple,
-        membership,
-        partner: {
-          id: partnerId,
-          profile: partnerProfile ?? null,
-        },
-        onboardingStatus: "paired",
-      };
-    }
-
+async function resolveAuthCoupleContext(options: {
+  includePartnerProfile: boolean;
+}): Promise<AuthenticatedUserContext> {
+  const authUser = await getAuthUser();
+  if (!authUser) {
     return {
-      user: { ...appUser, couple: null },
+      user: null,
+      profile: null,
+      activeCouple: null,
+      membership: null,
+      partner: null,
+      onboardingStatus: "unauthenticated",
+    };
+  }
+
+  const appUser = await getAppUser();
+  if (!appUser) {
+    return {
+      user: null,
+      profile: null,
+      activeCouple: null,
+      membership: null,
+      partner: null,
+      onboardingStatus: "unauthenticated",
+    };
+  }
+
+  const profile = appUser.onboardingProfile ?? null;
+  const isProfileComplete = Boolean(appUser.isOnboarded && profile);
+
+  if (!isProfileComplete) {
+    return {
+      user: appUser,
       profile,
       activeCouple: null,
       membership: null,
       partner: null,
-      onboardingStatus: "unpaired",
+      onboardingStatus: "needs_profile",
     };
+  }
+
+  // Fast-path: Check membership already populated from single-pass relational user query
+  let membership: (CoupleMember & { couple?: Couple | null }) | null =
+    appUser.coupleMemberships?.[0] ?? null;
+
+  if (!membership) {
+    // Query active couple membership if not already loaded
+    membership = (await db.query.coupleMembers.findFirst({
+      where: and(
+        eq(coupleMembers.userId, appUser.id),
+        eq(coupleMembers.status, "active"),
+      ),
+      with: { couple: true },
+    })) ?? null;
+  }
+
+  const coupleRow = membership?.couple ?? appUser.couple ?? null;
+
+  if (coupleRow && coupleRow.status === "active" && coupleRow.userBId && isCoupleMember(coupleRow, appUser.id)) {
+    const activeCouple = coupleRow as ActiveCouple;
+    const partnerId =
+      coupleRow.userAId === appUser.id
+        ? coupleRow.userBId
+        : coupleRow.userAId;
+
+    const partnerProfile = options.includePartnerProfile
+      ? await db.query.onboardingProfiles.findFirst({
+          where: eq(onboardingProfiles.userId, partnerId),
+        })
+      : null;
+
+    // Keep appUser.coupleId synchronized if mismatched
+    if (appUser.coupleId !== coupleRow.id) {
+      await db
+        .update(users)
+        .set({ coupleId: coupleRow.id, updatedAt: new Date() })
+        .where(eq(users.id, appUser.id))
+        .catch((e) => console.warn("[getAuthenticatedUserContext] Sync coupleId warning:", e));
+      appUser.coupleId = coupleRow.id;
+    }
+
+    return {
+      user: { ...appUser, couple: activeCouple },
+      profile,
+      activeCouple,
+      membership,
+      partner: {
+        id: partnerId,
+        profile: partnerProfile ?? null,
+      },
+      onboardingStatus: "paired",
+    };
+  }
+
+  return {
+    user: { ...appUser, couple: null },
+    profile,
+    activeCouple: null,
+    membership: null,
+    partner: null,
+    onboardingStatus: "unpaired",
+  };
+}
+
+export const getAuthenticatedUserContext = safeCache(
+  async function getAuthenticatedUserContext(): Promise<AuthenticatedUserContext> {
+    return resolveAuthCoupleContext({ includePartnerProfile: true });
   },
 );
 
 export const requireOnboardedUser = safeCache(async function requireOnboardedUser(): Promise<SessionUser> {
-  const ctx = await getAuthenticatedUserContext();
+  const ctx = await resolveAuthCoupleContext({ includePartnerProfile: false });
   if (ctx.onboardingStatus === "unauthenticated" || !ctx.user) {
     throw new AppError("UNAUTHORIZED", "You must be signed in.", 401);
   }
@@ -269,7 +277,7 @@ export const requireActiveCouple = safeCache(async function requireActiveCouple(
   user: SessionUser;
   couple: ActiveCouple;
 }> {
-  const ctx = await getAuthenticatedUserContext();
+  const ctx = await resolveAuthCoupleContext({ includePartnerProfile: false });
   if (ctx.onboardingStatus === "unauthenticated" || !ctx.user) {
     throw new AppError("UNAUTHORIZED", "You must be signed in.", 401);
   }

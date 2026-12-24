@@ -19,8 +19,8 @@ export const GAME_CATALOG: GameMeta[] = [
     title: "Chess",
     subtitle: "Grandmaster Sanctuary",
     description:
-      "Full tournament-legal chess with castling, en passant, promotion, move history, and instant turn sync.",
-    duration: "10–30 min",
+      "Full tournament-legal 5-minute Blitz chess with dual clocks, castling, en passant, promotion, move hints, and instant sync.",
+    duration: "5–10 min",
     vibe: "Strategy & Focus",
     accent: "#e6c594",
     accentSoft: "rgba(230, 197, 148, 0.14)",

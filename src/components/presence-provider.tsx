@@ -145,7 +145,9 @@ export function PresenceProvider({
   userId?: string | null;
   children: ReactNode;
 }) {
-  const [partnerOnline, setPartnerOnline] = useState(false);
+  const [rtPartnerOnline, setRtPartnerOnline] = useState(false);
+  const [serverPartnerOnline, setServerPartnerOnline] = useState(false);
+  const partnerOnline = rtPartnerOnline || serverPartnerOnline;
   const [health, setHealth] = useState<ConnHealth>("offline");
   const [myStatus, setMyStatus] = useState<PresenceStatus>("online");
   const [nudgePending, setNudgePending] = useState(false);
@@ -158,6 +160,7 @@ export function PresenceProvider({
 
   const channelRef = useRef<RealtimeChannel | null>(null);
   const myStatusRef = useRef<PresenceStatus>("online");
+  const syncInFlightRef = useRef(false);
   myStatusRef.current = myStatus;
 
   const refreshNotifications = useCallback(async () => {
@@ -212,11 +215,30 @@ export function PresenceProvider({
     });
   }, [triggerNotificationDisplay]);
 
+  const syncPresence = useCallback(async () => {
+    if (!coupleId || !userId || syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
+    try {
+      const [, res] = await Promise.all([
+        clientAction(() => recordHeartbeatAction(myStatusRef.current)),
+        clientAction(() => getPartnerPresenceAction()),
+      ]);
+      if (res.ok) {
+        setServerPartnerOnline(res.data.partnerOnline);
+      }
+    } catch {
+      /* ignore network hiccups */
+    } finally {
+      syncInFlightRef.current = false;
+    }
+  }, [coupleId, userId]);
+
   // Main Realtime Connection
   useEffect(() => {
     if (!coupleId || !userId) {
       setHealth("offline");
-      setPartnerOnline(false);
+      setRtPartnerOnline(false);
+      setServerPartnerOnline(false);
       return;
     }
 
@@ -247,6 +269,7 @@ export function PresenceProvider({
       const state = channel.presenceState();
       const otherKeys = Object.keys(state).filter((k) => k !== userId);
       let isPartnerActive = false;
+      let isPartnerExplicitlyOffline = false;
 
       for (const key of otherKeys) {
         const presences = (state[key] || []) as Array<{ online?: boolean }>;
@@ -254,8 +277,18 @@ export function PresenceProvider({
           isPartnerActive = true;
           break;
         }
+        if (presences.length > 0 && presences.every((p) => p.online === false)) {
+          isPartnerExplicitlyOffline = true;
+        }
       }
-      setPartnerOnline(isPartnerActive);
+
+      setRtPartnerOnline(isPartnerActive);
+      // Only clear server fallback when the partner explicitly set quiet/offline mode;
+      // otherwise an empty Realtime state (dropped socket / expired JWT) must not hide
+      // a valid Redis heartbeat.
+      if (!isPartnerActive && isPartnerExplicitlyOffline) {
+        setServerPartnerOnline(false);
+      }
     };
 
     channel
@@ -284,9 +317,11 @@ export function PresenceProvider({
       if (disposed) return;
       if (status === "SUBSCRIBED") {
         setHealth("connected");
-        if (myStatusRef.current === "online") {
-          await channel.track({ userId, online: true, at: Date.now() });
-        }
+        await channel.track({
+          userId,
+          online: myStatusRef.current === "online",
+          at: Date.now(),
+        });
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
         setHealth("reconnecting");
       } else if (status === "CLOSED") {
@@ -294,57 +329,58 @@ export function PresenceProvider({
       }
     });
 
-    const onOnline = () => setHealth("reconnecting");
+    const onOnline = () => {
+      setHealth("reconnecting");
+      void syncPresence();
+    };
     const onOffline = () => setHealth("offline");
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        void syncPresence();
+      }
+    };
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
-
-    // Initial heartbeat
-    void clientAction(() => recordHeartbeatAction(myStatusRef.current));
+    window.addEventListener("focus", onVisibilityOrFocus);
+    document.addEventListener("visibilitychange", onVisibilityOrFocus);
 
     return () => {
       disposed = true;
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
+      window.removeEventListener("focus", onVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", onVisibilityOrFocus);
       channelRef.current = null;
       void supabase.removeChannel(channel);
     };
-  }, [coupleId, userId, triggerNudgeDisplay, triggerNotificationDisplay]);
+  }, [coupleId, userId, triggerNudgeDisplay, triggerNotificationDisplay, syncPresence]);
 
-  // Periodic heartbeat & presence sync fallback (every 25s)
+  // Immediate + periodic heartbeat & Redis presence fallback:
+  // Back off polling so Next.js's sequential Server Action queue stays responsive
+  // for user actions (e.g., chess moves, chat sends). Redis TTL is 120s.
   useEffect(() => {
     if (!coupleId || !userId) return;
-    let isMounted = true;
 
-    const interval = setInterval(async () => {
-      try {
-        // Send our heartbeat
-        await clientAction(() => recordHeartbeatAction(myStatusRef.current));
-
-        // Query partner's state from Redis fallback
-        const res = await clientAction(() => getPartnerPresenceAction());
-        if (isMounted && res.ok) {
-          if (res.data.partnerOnline) {
-            setPartnerOnline(true);
-          }
-        }
-      } catch {
-        /* ignore network hiccups */
-      }
-    }, 25000);
+    void syncPresence();
+    const intervalMs = health === "connected" ? 30000 : 12000;
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      void syncPresence();
+    }, intervalMs);
 
     return () => {
-      isMounted = false;
       clearInterval(interval);
     };
-  }, [coupleId, userId]);
+  }, [coupleId, userId, health, syncPresence]);
 
-  // Periodic Nudge Check Fallback (every 8s) to ensure zero missed pings
+  // Periodic Nudge Check Fallback (relaxed when Realtime broadcasts are healthy)
   useEffect(() => {
     if (!coupleId || !userId) return;
     let isMounted = true;
+    const intervalMs = health === "connected" ? 30000 : 15000;
 
     const interval = setInterval(async () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       try {
         const res = await clientAction(() => checkPendingNudgeAction());
         if (isMounted && res.ok && res.data.hasNudge) {
@@ -353,20 +389,22 @@ export function PresenceProvider({
       } catch {
         /* ignore */
       }
-    }, 8000);
+    }, intervalMs);
 
     return () => {
       isMounted = false;
       clearInterval(interval);
     };
-  }, [coupleId, userId, triggerNudgeDisplay]);
+  }, [coupleId, userId, health, triggerNudgeDisplay]);
 
-  // Periodic Notifications Check Fallback (every 5s) for instant delivery
+  // Periodic Notifications Check Fallback (relaxed when Realtime broadcasts are healthy)
   useEffect(() => {
     if (!coupleId || !userId) return;
     let isMounted = true;
+    const intervalMs = health === "connected" ? 25000 : 12000;
 
     const interval = setInterval(async () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       try {
         const res = await clientAction(() => pollPendingNotificationsAction());
         if (isMounted && res.ok && res.data.notifications.length > 0) {
@@ -377,13 +415,13 @@ export function PresenceProvider({
       } catch {
         /* ignore */
       }
-    }, 5000);
+    }, intervalMs);
 
     return () => {
       isMounted = false;
       clearInterval(interval);
     };
-  }, [coupleId, userId, triggerNotificationDisplay]);
+  }, [coupleId, userId, health, triggerNotificationDisplay]);
 
   // Auto-dismiss nudge after 7s
   useEffect(() => {

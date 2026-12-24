@@ -20,7 +20,9 @@ import type {
 } from "@/lib/games/types";
 import {
   applyChessMove,
+  applyChessTimeout,
   createInitialChessState,
+  getChessClocks,
   getChessTurnUserId,
   getChessWinnerUserId,
   type ChessPieceType,
@@ -89,6 +91,7 @@ const moveActionSchema = z.discriminatedUnion("gameType", [
       z.object({ kind: z.literal("offer_draw") }),
       z.object({ kind: z.literal("accept_draw") }),
       z.object({ kind: z.literal("decline_draw") }),
+      z.object({ kind: z.literal("timeout") }),
     ]),
   }),
   z.object({
@@ -430,6 +433,39 @@ export async function syncActiveGameAction(
 
     const partnerPresent = Boolean(partnerVal);
 
+    if (latest && latest.gameType === "chess") {
+      const cs = latest.state as unknown as ChessState;
+      const timedOut = applyChessTimeout(cs, Date.now());
+      if (timedOut) {
+        const now = new Date();
+        const [finalized] = await db
+          .update(gameSessions)
+          .set({
+            state: timedOut as unknown as Record<string, unknown>,
+            currentTurnUserId: null,
+            winnerUserId: getChessWinnerUserId(timedOut),
+            status: "completed",
+            version: sql`${gameSessions.version} + 1`,
+            updatedAt: now,
+          })
+          .where(
+            and(
+              eq(gameSessions.id, latest.id),
+              eq(gameSessions.coupleId, couple.id),
+              eq(gameSessions.version, latest.version),
+            ),
+          )
+          .returning();
+        if (finalized) {
+          return ok({
+            changed: true,
+            session: toDto(finalized, user.id),
+            partnerPresent,
+          });
+        }
+      }
+    }
+
     if (!latest) {
       // Check if the previously known session just finished (completed) so winner overlay appears!
       if (parsed.knownSessionId) {
@@ -477,19 +513,20 @@ export async function submitGameMoveAction(
     const parsed = moveActionSchema.parse(input);
     const { user, couple } = await requireActiveCouple();
 
-    await rateLimitOrThrow({
-      key: `rl:games:move:${user.id}`,
-      limit: 120,
-      windowSeconds: 60,
-      message: "Moving too fast — take a breath!",
-    });
-
-    const row = await db.query.gameSessions.findFirst({
-      where: and(
-        eq(gameSessions.id, parsed.sessionId),
-        eq(gameSessions.coupleId, couple.id),
-      ),
-    });
+    const [, row] = await Promise.all([
+      rateLimitOrThrow({
+        key: `rl:games:move:${user.id}`,
+        limit: 120,
+        windowSeconds: 60,
+        message: "Moving too fast — take a breath!",
+      }),
+      db.query.gameSessions.findFirst({
+        where: and(
+          eq(gameSessions.id, parsed.sessionId),
+          eq(gameSessions.coupleId, couple.id),
+        ),
+      }),
+    ]);
 
     if (!row) {
       throw new AppError("NOT_FOUND", "Game session not found.", 404);
@@ -516,23 +553,50 @@ export async function submitGameMoveAction(
     if (parsed.gameType === "chess") {
       const state = row.state as unknown as ChessState;
       const mv = parsed.move;
-      if (mv.kind === "move") {
-        const res = applyChessMove(
-          state,
-          user.id,
-          mv.from,
-          mv.to,
-          mv.promotion as ChessPieceType | undefined,
-        );
-        if (!res.ok) throw new AppError("VALIDATION_ERROR", res.error, 400);
-        nextState = res.state as unknown as Record<string, unknown>;
-        nextTurnUserId = getChessTurnUserId(res.state);
-        nextWinnerUserId = getChessWinnerUserId(res.state);
-        if (res.state.result) nextStatus = "completed";
+      const nowMs = Date.now();
+      if (mv.kind === "timeout") {
+        const timedOut = applyChessTimeout(state, nowMs);
+        if (!timedOut) {
+          // Clock hasn't expired on the authoritative server clock yet
+          return ok({
+            session: toDto(row, user.id),
+            isSecretState: false,
+          });
+        }
+        nextState = timedOut as unknown as Record<string, unknown>;
+        nextTurnUserId = null;
+        nextWinnerUserId = getChessWinnerUserId(timedOut);
+        nextStatus = "completed";
+      } else if (mv.kind === "move") {
+        const timedOut = applyChessTimeout(state, nowMs);
+        if (timedOut) {
+          nextState = timedOut as unknown as Record<string, unknown>;
+          nextTurnUserId = null;
+          nextWinnerUserId = getChessWinnerUserId(timedOut);
+          nextStatus = "completed";
+        } else {
+          const res = applyChessMove(
+            state,
+            user.id,
+            mv.from,
+            mv.to,
+            mv.promotion as ChessPieceType | undefined,
+            nowMs,
+          );
+          if (!res.ok) throw new AppError("VALIDATION_ERROR", res.error, 400);
+          nextState = res.state as unknown as Record<string, unknown>;
+          nextTurnUserId = getChessTurnUserId(res.state);
+          nextWinnerUserId = getChessWinnerUserId(res.state);
+          if (res.state.result) nextStatus = "completed";
+        }
       } else if (mv.kind === "resign") {
+        const clocks = getChessClocks(state, nowMs);
         const winner = user.id === state.whiteUserId ? "black_wins" : "white_wins";
         const updated: ChessState = {
           ...state,
+          whiteTimeMs: clocks.whiteTimeMs,
+          blackTimeMs: clocks.blackTimeMs,
+          clockStartedAt: null,
           result: winner,
           resignedBy: user.id,
           drawOfferBy: null,
@@ -548,8 +612,12 @@ export async function submitGameMoveAction(
         if (!state.drawOfferBy || state.drawOfferBy === user.id) {
           throw new AppError("VALIDATION_ERROR", "No draw offer to accept.", 400);
         }
+        const clocks = getChessClocks(state, nowMs);
         const updated: ChessState = {
           ...state,
+          whiteTimeMs: clocks.whiteTimeMs,
+          blackTimeMs: clocks.blackTimeMs,
+          clockStartedAt: null,
           result: "draw_agreement",
           drawOfferBy: null,
         };

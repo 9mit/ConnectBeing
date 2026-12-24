@@ -66,6 +66,7 @@ import {
 import { isEmojiHeavyMessage } from "@/lib/chat/emoji-data";
 import { createClient } from "@/lib/supabase/client";
 import { EmojiPicker } from "@/components/emoji-picker";
+import { usePresence } from "@/components/presence-provider";
 import { useDialog } from "@/lib/use-dialog";
 import Link from "next/link";
 import {
@@ -134,7 +135,9 @@ export function ChatPanel({
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [typing, setTyping] = useState(false);
-  const [partnerOnline, setPartnerOnline] = useState(false);
+  const [chatPartnerOnline, setChatPartnerOnline] = useState(false);
+  const { partnerOnline: appPartnerOnline } = usePresence();
+  const partnerOnline = chatPartnerOnline || appPartnerOnline;
   const [health, setHealth] = useState<ConnHealth>("reconnecting");
   const [error, setError] = useState<string | null>(null);
   const [e2eeReady, setE2eeReady] = useState(false);
@@ -533,7 +536,17 @@ export function ChatPanel({
       .on("presence", { event: "sync" }, () => {
         const state = channel.presenceState();
         const otherPresent = Object.keys(state).some((k) => k !== userId);
-        setPartnerOnline(otherPresent);
+        setChatPartnerOnline(otherPresent);
+      })
+      .on("presence", { event: "join" }, () => {
+        const state = channel.presenceState();
+        const otherPresent = Object.keys(state).some((k) => k !== userId);
+        setChatPartnerOnline(otherPresent);
+      })
+      .on("presence", { event: "leave" }, () => {
+        const state = channel.presenceState();
+        const otherPresent = Object.keys(state).some((k) => k !== userId);
+        setChatPartnerOnline(otherPresent);
       })
       .subscribe((status: string) => {
         if (disposed) return;
@@ -857,7 +870,11 @@ export function ChatPanel({
               }`}
             />
             <span className={partnerOnline ? "text-[#f7f6f2] font-medium" : "text-zinc-500"}>
-              {partnerOnline ? "Partner active" : "Partner away"}
+              {chatPartnerOnline
+                ? "Partner active"
+                : appPartnerOnline
+                  ? "Partner online"
+                  : "Partner away"}
             </span>
           </div>
         </div>

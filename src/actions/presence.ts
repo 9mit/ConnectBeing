@@ -15,8 +15,29 @@ export type PartnerPresenceDTO = {
   myStatus: "online" | "offline";
 };
 
+function parsePresenceEntry(
+  raw: unknown,
+): { status?: string; at?: number } | null {
+  if (!raw) return null;
+  if (typeof raw === "string") {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return parsed && typeof parsed === "object"
+        ? (parsed as { status?: string; at?: number })
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  if (typeof raw === "object") {
+    return raw as { status?: string; at?: number };
+  }
+  return null;
+}
+
 /**
- * Record user presence heartbeat in Redis with a 45-second TTL.
+ * Record user presence heartbeat in Redis with a 120-second TTL so
+ * background-throttled tabs (60s+ timer cadence) do not flap to "away".
  */
 export async function recordHeartbeatAction(
   status: "online" | "offline" = "online",
@@ -37,14 +58,18 @@ export async function recordHeartbeatAction(
     const coupleKey = `presence:couple:${couple.id}:${user.id}`;
 
     if (parsed === "offline") {
-      await redis.del(key);
-      await redis.set(coupleKey, JSON.stringify({ status: "offline", at: Date.now() }), {
-        ex: 300,
-      });
+      await Promise.all([
+        redis.del(key),
+        redis.set(coupleKey, JSON.stringify({ status: "offline", at: Date.now() }), {
+          ex: 600,
+        }),
+      ]);
     } else {
       const data = JSON.stringify({ status: parsed, at: Date.now() });
-      await redis.set(key, data, { ex: 50 });
-      await redis.set(coupleKey, data, { ex: 300 });
+      await Promise.all([
+        redis.set(key, data, { ex: 120 }),
+        redis.set(coupleKey, data, { ex: 600 }),
+      ]);
     }
 
     return ok({ recorded: true });
@@ -65,48 +90,40 @@ export async function getPartnerPresenceAction(): Promise<
     const partnerId =
       couple.userAId === user.id ? couple.userBId : couple.userAId;
 
-    // Check my current set status
-    const myRaw = await redis.get<string>(`presence:couple:${couple.id}:${user.id}`);
-    let myStatus: "online" | "offline" = "online";
-    if (myRaw) {
-      try {
-        const parsedMy = typeof myRaw === "string" ? JSON.parse(myRaw) : myRaw;
-        if (parsedMy?.status === "offline") myStatus = "offline";
-      } catch {
-        /* ignore */
-      }
-    }
+    const [myRaw, partnerLive, partnerCouple] = await Promise.all([
+      redis.get<unknown>(`presence:couple:${couple.id}:${user.id}`),
+      redis.get<unknown>(`presence:user:${partnerId}`),
+      redis.get<unknown>(`presence:couple:${couple.id}:${partnerId}`),
+    ]);
 
-    // Check partner live heartbeat
-    const partnerLive = await redis.get<string>(`presence:user:${partnerId}`);
-    const partnerCouple = await redis.get<string>(
-      `presence:couple:${couple.id}:${partnerId}`,
-    );
+    let myStatus: "online" | "offline" = "online";
+    const parsedMy = parsePresenceEntry(myRaw);
+    if (parsedMy?.status === "offline") myStatus = "offline";
 
     let partnerOnline = false;
     let partnerStatus: "online" | "away" | "offline" = "offline";
     let lastSeenAt: number | null = null;
 
     if (partnerLive) {
-      try {
-        const parsed = typeof partnerLive === "string" ? JSON.parse(partnerLive) : partnerLive;
-        if (parsed?.status === "online") {
+      const parsedLive = parsePresenceEntry(partnerLive);
+      if (parsedLive) {
+        if (parsedLive.status === "online") {
           partnerOnline = true;
           partnerStatus = "online";
-          lastSeenAt = parsed.at || Date.now();
+          lastSeenAt = parsedLive.at ?? Date.now();
+        } else if (parsedLive.status === "away") {
+          partnerStatus = "away";
+          lastSeenAt = parsedLive.at ?? null;
         }
-      } catch {
+      } else {
         partnerOnline = true;
         partnerStatus = "online";
+        lastSeenAt = Date.now();
       }
     } else if (partnerCouple) {
-      try {
-        const parsed = typeof partnerCouple === "string" ? JSON.parse(partnerCouple) : partnerCouple;
-        partnerStatus = parsed?.status === "online" ? "away" : "offline";
-        lastSeenAt = parsed?.at || null;
-      } catch {
-        partnerStatus = "offline";
-      }
+      const parsedCouple = parsePresenceEntry(partnerCouple);
+      partnerStatus = parsedCouple?.status === "online" ? "away" : "offline";
+      lastSeenAt = parsedCouple?.at ?? null;
     }
 
     return ok({

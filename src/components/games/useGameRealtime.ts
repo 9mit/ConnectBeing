@@ -221,10 +221,11 @@ export function useGameRealtime({
     };
   }, [coupleId, userId, gameType, fetchLatest, syncActive, pushReaction]);
 
-  // 2. Reliable Redis/DB sync heartbeat — fast (1.4s) when WebSocket isn't subscribed, gentle (6s) when healthy
+  // 2. Reliable Redis/DB sync heartbeat — fast (2.5s) when WebSocket isn't subscribed, gentle (10s) when healthy
+  //    Avoids saturating Next.js's sequential Server Action queue during active play.
   useEffect(() => {
     void syncActive();
-    const intervalMs = channelReady ? 6000 : 1400;
+    const intervalMs = channelReady ? 10000 : 2500;
     const timer = setInterval(() => {
       void syncActive();
     }, intervalMs);

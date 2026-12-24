@@ -36,6 +36,9 @@ export interface ChessMoveRecord {
   isEnPassant?: boolean;
 }
 
+/** Official 5+0 Blitz time control (5 minutes per player, in ms). */
+export const CHESS_INITIAL_TIME_MS = 5 * 60 * 1000;
+
 export interface ChessState {
   board: (ChessPiece | null)[][];
   turn: ChessColor;
@@ -58,10 +61,16 @@ export interface ChessState {
     | "draw_repetition"
     | "draw_fifty_move"
     | "draw_insufficient"
+    | "draw_timeout_insufficient"
     | "draw_agreement";
   drawOfferBy: string | null;
   lastMove: { from: string; to: string } | null;
   resignedBy: string | null;
+  timeControlMs?: number;
+  whiteTimeMs?: number;
+  blackTimeMs?: number;
+  clockStartedAt?: number | null; // epoch ms when the active player's clock began ticking
+  timeoutBy?: ChessColor | null;
 }
 
 export const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
@@ -142,6 +151,95 @@ export function createInitialChessState(
     drawOfferBy: null,
     lastMove: null,
     resignedBy: null,
+    timeControlMs: CHESS_INITIAL_TIME_MS,
+    whiteTimeMs: CHESS_INITIAL_TIME_MS,
+    blackTimeMs: CHESS_INITIAL_TIME_MS,
+    clockStartedAt: null,
+    timeoutBy: null,
+  };
+}
+
+/**
+ * Compute live remaining clock times (ms) for both players, taking elapsed time
+ * on the active turn into account. Backwards-compatible with older sessions.
+ */
+export function getChessClocks(
+  state: ChessState,
+  nowMs: number = Date.now(),
+): {
+  whiteTimeMs: number;
+  blackTimeMs: number;
+  timeControlMs: number;
+  clockRunning: boolean;
+} {
+  const timeControlMs = state.timeControlMs ?? CHESS_INITIAL_TIME_MS;
+  let whiteTimeMs = state.whiteTimeMs ?? timeControlMs;
+  let blackTimeMs = state.blackTimeMs ?? timeControlMs;
+  const clockRunning = !state.result && state.clockStartedAt != null;
+
+  if (clockRunning && state.clockStartedAt != null) {
+    const elapsed = Math.max(0, nowMs - state.clockStartedAt);
+    if (state.turn === "w") whiteTimeMs = Math.max(0, whiteTimeMs - elapsed);
+    else blackTimeMs = Math.max(0, blackTimeMs - elapsed);
+  }
+
+  return { whiteTimeMs, blackTimeMs, timeControlMs, clockRunning };
+}
+
+/**
+ * Check whether `color` possesses sufficient material to deliver checkmate
+ * under FIDE timeout rules (e.g., lone K, K+N, K+B cannot win on time).
+ */
+export function hasSufficientMatingMaterial(
+  board: (ChessPiece | null)[][],
+  color: ChessColor,
+): boolean {
+  let bishops = 0;
+  let knights = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p || p.color !== color || p.type === "k") continue;
+      if (p.type === "p" || p.type === "r" || p.type === "q") return true;
+      if (p.type === "b") bishops++;
+      if (p.type === "n") knights++;
+    }
+  }
+  if (bishops >= 2) return true;
+  if (bishops >= 1 && knights >= 1) return true;
+  if (knights >= 2) return true;
+  return false;
+}
+
+/**
+ * Resolve a flag-fall (timeout) at `nowMs`.
+ * Returns updated state if the active player's clock actually expired, else null.
+ */
+export function applyChessTimeout(
+  state: ChessState,
+  nowMs: number = Date.now(),
+): ChessState | null {
+  if (state.result || state.clockStartedAt == null) return null;
+  const clocks = getChessClocks(state, nowMs);
+  const flaggedColor: ChessColor = state.turn;
+  const remaining = flaggedColor === "w" ? clocks.whiteTimeMs : clocks.blackTimeMs;
+  if (remaining > 0) return null;
+
+  const opponent: ChessColor = flaggedColor === "w" ? "b" : "w";
+  const opponentCanMate = hasSufficientMatingMaterial(state.board, opponent);
+
+  return {
+    ...state,
+    whiteTimeMs: clocks.whiteTimeMs,
+    blackTimeMs: clocks.blackTimeMs,
+    clockStartedAt: null,
+    drawOfferBy: null,
+    timeoutBy: flaggedColor,
+    result: opponentCanMate
+      ? opponent === "w"
+        ? "white_wins"
+        : "black_wins"
+      : "draw_timeout_insufficient",
   };
 }
 
@@ -464,14 +562,45 @@ function isInsufficientMaterial(board: (ChessPiece | null)[][]): boolean {
   }
   if (pieces.length === 0) return true; // K vs K
   if (pieces.length === 1 && (pieces[0].type === "n" || pieces[0].type === "b")) return true;
+  // All remaining non-king pieces are bishops on the same color square (FIDE dead position)
   if (
-    pieces.length === 2 &&
-    pieces[0].type === "b" &&
-    pieces[1].type === "b" &&
-    pieces[0].color !== pieces[1].color &&
-    (pieces[0].r + pieces[0].c) % 2 === (pieces[1].r + pieces[1].c) % 2
+    pieces.length >= 2 &&
+    pieces.every(
+      (p) =>
+        p.type === "b" &&
+        (p.r + p.c) % 2 === (pieces[0].r + pieces[0].c) % 2,
+    )
   ) {
-    return true; // K+B vs K+B same color bishops
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Per FIDE Article 9.2.3.1, an en passant target only differentiates positions
+ * for threefold repetition when the side to move has a LEGAL en passant capture.
+ */
+function hasLegalEnPassantCapture(
+  board: (ChessPiece | null)[][],
+  color: ChessColor,
+  enPassant: string | null,
+): boolean {
+  if (!enPassant) return false;
+  const ep = sqToCoord(enPassant);
+  if (!ep) return false;
+  const fromRow = color === "w" ? ep.r + 1 : ep.r - 1;
+  for (const dc of [-1, 1]) {
+    const fc = ep.c + dc;
+    if (!inBounds(fromRow, fc)) continue;
+    const p = board[fromRow][fc];
+    if (p && p.color === color && p.type === "p") {
+      const { board: next } = applyCandidateToBoard(board, {
+        from: { r: fromRow, c: fc },
+        to: ep,
+        isEnPassant: true,
+      });
+      if (!isColorInCheck(next, color)) return true;
+    }
   }
   return false;
 }
@@ -482,10 +611,17 @@ export function applyChessMove(
   fromSq: string,
   toSq: string,
   promotion?: ChessPieceType,
+  nowMs: number = Date.now(),
 ): { ok: true; state: ChessState; record: ChessMoveRecord } | { ok: false; error: string } {
   if (state.result) return { ok: false, error: "Game is already over." };
   const expectedUser = state.turn === "w" ? state.whiteUserId : state.blackUserId;
   if (userId !== expectedUser) return { ok: false, error: "It is not your turn." };
+
+  // Check if moving player's clock has expired before executing the move
+  const timedOut = applyChessTimeout(state, nowMs);
+  if (timedOut) {
+    return { ok: false, error: "Your time ran out!" };
+  }
 
   const legal = getLegalMovesForSquare(state, fromSq);
   const to = sqToCoord(toSq);
@@ -502,6 +638,11 @@ export function applyChessMove(
 
   const piece = state.board[chosen.from.r][chosen.from.c]!;
   const { board: nextBoard, captured } = applyCandidateToBoard(state.board, chosen);
+
+  // Update clocks: clocks start ticking after White's first move (official chess convention)
+  const clocks = getChessClocks(state, nowMs);
+  const nextWhiteTimeMs = clocks.whiteTimeMs;
+  const nextBlackTimeMs = clocks.blackTimeMs;
 
   // Update castling rights
   const castling: ChessCastlingRights = { ...state.castling };
@@ -536,7 +677,10 @@ export function applyChessMove(
   const nextClock = piece.type === "p" || captured ? 0 : state.halfMoveClock + 1;
   const nextFullMove = state.turn === "b" ? state.fullMoveNumber + 1 : state.fullMoveNumber;
 
-  const key = positionKey(nextBoard, nextTurn, castling, enPassant);
+  const repEnPassant = hasLegalEnPassantCapture(nextBoard, nextTurn, enPassant)
+    ? enPassant
+    : null;
+  const key = positionKey(nextBoard, nextTurn, castling, repEnPassant);
   const positionCounts = { ...state.positionCounts, [key]: (state.positionCounts[key] ?? 0) + 1 };
 
   const inCheck = isColorInCheck(nextBoard, nextTurn);
@@ -566,6 +710,11 @@ export function applyChessMove(
     drawOfferBy: null,
     lastMove: { from: fromSq, to: toSq },
     resignedBy: null,
+    timeControlMs: clocks.timeControlMs,
+    whiteTimeMs: nextWhiteTimeMs,
+    blackTimeMs: nextBlackTimeMs,
+    clockStartedAt: nowMs,
+    timeoutBy: null,
   };
 
   const oppLegal = getAllLegalMoves(nextState, nextTurn);
@@ -584,16 +733,37 @@ export function applyChessMove(
     else if (isInsufficientMaterial(nextBoard)) nextState.result = "draw_insufficient";
   }
 
-  // SAN string
+  if (nextState.result) {
+    nextState.clockStartedAt = null;
+  }
+
+  // SAN string with official disambiguation for non-pawn pieces
   let san = "";
   if (chosen.isCastle === "k") san = `O-O${suffix}`;
   else if (chosen.isCastle === "q") san = `O-O-O${suffix}`;
   else {
     const pLetter = piece.type === "p" ? "" : piece.type.toUpperCase();
+    let disambig = "";
+    if (piece.type !== "p" && piece.type !== "k") {
+      const others = getAllLegalMoves(state, state.turn).filter(
+        (m) =>
+          m.to.r === chosen.to.r &&
+          m.to.c === chosen.to.c &&
+          (m.from.r !== chosen.from.r || m.from.c !== chosen.from.c) &&
+          state.board[m.from.r][m.from.c]?.type === piece.type,
+      );
+      if (others.length > 0) {
+        const sameFile = others.some((m) => m.from.c === chosen.from.c);
+        const sameRank = others.some((m) => m.from.r === chosen.from.r);
+        if (!sameFile) disambig = FILES[chosen.from.c];
+        else if (!sameRank) disambig = String(8 - chosen.from.r);
+        else disambig = fromSq;
+      }
+    }
     const captureMark = captured ? "x" : "";
     const pawnFile = piece.type === "p" && captured ? FILES[chosen.from.c] : "";
     const promoPart = chosen.promotion ? `=${chosen.promotion.toUpperCase()}` : "";
-    san = `${pLetter}${pawnFile}${captureMark}${toSq}${promoPart}${suffix}`;
+    san = `${pLetter}${pawnFile}${disambig}${captureMark}${toSq}${promoPart}${suffix}`;
   }
 
   const record: ChessMoveRecord = {
